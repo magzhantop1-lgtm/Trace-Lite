@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TRACE Lite — Финансовый мониторинг и анализ транзакций</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & DUAL THEME (DARK / LIGHT)
+       ===================================================================== */
+    :root {
+      --bg: #070B14;
+      --bg-2: #0D1322;
+      --card: #11192C;
+      --card-2: #162038;
+      --border: #23304F;
+      --border-hi: #364A78;
+      --text: #E8EEF9;
+      --text-2: #9FB0CE;
+      --text-3: #6E80A3;
+      --accent: #3B82F6;
+      --accent-2: #2563EB;
+      --accent-bg: rgba(59, 130, 246, 0.14);
+      --danger: #F43F5E;
+      --danger-bg: rgba(244, 63, 94, 0.15);
+      --warn: #F59E0B;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --ok: #10B981;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --purple: #A855F7;
+      --purple-bg: rgba(168, 85, 247, 0.15);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    html[data-theme="light"] {
+      --bg: #F3F6FB;
+      --bg-2: #FFFFFF;
+      --card: #FFFFFF;
+      --card-2: #F8FAFC;
+      --border: #D8E1EE;
+      --border-hi: #B8C7DC;
+      --text: #0F172A;
+      --text-2: #475569;
+      --text-3: #64748B;
+      --accent: #2563EB;
+      --accent-2: #1D4ED8;
+      --accent-bg: rgba(37, 99, 235, 0.1);
+      --danger: #E11D48;
+      --danger-bg: rgba(225, 29, 72, 0.1);
+      --warn: #D97706;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --ok: #059669;
+      --ok-bg: rgba(5, 150, 105, 0.1);
+      --purple: #7C3AED;
+      --purple-bg: rgba(124, 58, 237, 0.1);
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      letter-spacing: normal;
+    }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.45;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    /* =====================================================================
+       2. TOP BAR & 8-TAB NAVIGATION
+       ===================================================================== */
+    .diag-banner {
+      display: none; background: var(--danger); color: #fff;
+      padding: 8px 14px; font-size: 12px; font-weight: 600; text-align: center;
+    }
+    .diag-banner.show { display: block; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--bg-2); border-bottom: 1px solid var(--border);
+    }
+    .topbar-row {
+      max-width: 1520px; margin: 0 auto;
+      padding: 8px calc(14px + env(safe-area-inset-right, 0px)) 8px calc(14px + env(safe-area-inset-left, 0px));
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #06B6D4);
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px;
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 800; font-size: 15px; color: var(--text); line-height: 1.15; }
+    .brand-sub { font-size: 11px; color: var(--text-3); }
+
+    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .ethics-strip {
+      background: var(--accent-bg); border-bottom: 1px solid var(--border);
+      padding: 6px calc(14px + env(safe-area-inset-right, 0px)) 6px calc(14px + env(safe-area-inset-left, 0px));
+      font-size: 11.5px; color: var(--text-2);
+    }
+    .ethics-inner {
+      max-width: 1520px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+
+    .tabs-bar {
+      background: var(--bg-2); border-bottom: 1px solid var(--border);
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .tabs-inner {
+      max-width: 1520px; margin: 0 auto;
+      padding: 6px calc(14px + env(safe-area-inset-right, 0px)) 6px calc(14px + env(safe-area-inset-left, 0px));
+      display: flex; gap: 6px; flex-wrap: nowrap;
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 38px; padding: 7px 12px; border-radius: 9px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--text-2); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; touch-action: manipulation;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { background: var(--card-2); color: var(--text); }
+    .tab-btn.active {
+      background: var(--accent-bg); color: var(--accent);
+      border-color: var(--accent);
+    }
+    .tab-badge {
+      padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      background: var(--card-2); color: var(--text-2); border: 1px solid var(--border);
+    }
+    .tab-btn.active .tab-badge { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* =====================================================================
+       3. WORKSPACE, CARDS, BUTTONS, INPUTS, TABLES
+       ===================================================================== */
+    .main {
+      max-width: 1520px; margin: 0 auto;
+      padding: 14px calc(14px + env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
+      min-width: 0; max-width: 100%;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .card-sub { font-size: 12px; color: var(--text-3); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 > *, .grid-3 > *, .grid-4 > *, .grid-5 > * { min-width: 0; }
+
+    .kpi {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px;
+    }
+    .kpi-label { font-size: 11px; color: var(--text-3); font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 5px; }
+    .kpi-val { font-size: 19px; font-weight: 800; color: var(--text); }
+    .kpi-hint { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 38px; padding: 7px 12px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+      font-size: 12.5px; font-weight: 600; cursor: pointer; touch-action: manipulation;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    .btn:hover { border-color: var(--border-hi); background: var(--card); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+    .btn-danger { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+    .btn-ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+    .btn-xs { min-height: 32px; padding: 4px 9px; font-size: 11.5px; border-radius: 7px; }
+    .btn-icon { width: 38px; height: 38px; padding: 0; }
+
+    .help-q {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 999px;
+      border: 1px solid var(--border-hi); background: var(--card-2); color: var(--text-2);
+      font-size: 11px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+      flex-shrink: 0;
+    }
+    .help-q:hover { border-color: var(--accent); color: var(--accent); }
+
+    .input, .select {
+      min-height: 38px; padding: 7px 10px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg-2); color: var(--text);
+      font-size: 13px; font-family: inherit; outline: none; max-width: 100%;
+    }
+    .input:focus, .select:focus { border-color: var(--accent); }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      border: 1px solid transparent; white-space: nowrap;
+    }
+    .pill-high { background: var(--danger-bg); color: var(--danger); border-color: rgba(244,63,94,0.35); }
+    .pill-med { background: var(--warn-bg); color: var(--warn); border-color: rgba(245,158,11,0.35); }
+    .pill-low { background: var(--ok-bg); color: var(--ok); border-color: rgba(16,185,129,0.35); }
+    .pill-info { background: var(--accent-bg); color: var(--accent); border-color: rgba(59,130,246,0.35); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple); border-color: rgba(168,85,247,0.35); }
+
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--card-2); color: var(--text-2); font-size: 11.5px; font-weight: 700; position: sticky; top: 0; }
+    tr:hover td { background: var(--accent-bg); }
+    .link-btn {
+      background: none; border: none; padding: 0; color: var(--accent);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+      touch-action: manipulation;
+    }
+
+    /* Dropzone & Scanner */
+    .dropzone {
+      border: 2px dashed var(--border-hi); border-radius: 12px; padding: 16px;
+      background: var(--card-2); text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.drag { border-color: var(--accent); background: var(--accent-bg); }
+
+    /* SmartCityInput */
+    .city-wrap { position: relative; display: inline-flex; align-items: center; min-width: 190px; }
+    .city-wrap .input { width: 100%; padding-right: 30px; }
+    .city-clear {
+      position: absolute; right: 6px; width: 22px; height: 22px; border-radius: 999px;
+      border: none; background: var(--card-2); color: var(--text-2);
+      cursor: pointer; display: none; align-items: center; justify-content: center; font-size: 12px;
+    }
+    .city-clear.show { display: inline-flex; }
+    .city-dd {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; min-width: 220px; z-index: 55;
+      background: var(--card); border: 1px solid var(--border-hi); border-radius: 9px;
+      box-shadow: var(--shadow); max-height: 220px; overflow-y: auto; overscroll-behavior: contain;
+      display: none !important; pointer-events: none !important;
+    }
+    .city-dd.open { display: block !important; pointer-events: auto !important; }
+    .city-opt {
+      width: 100%; text-align: left; padding: 8px 10px; border: none; background: transparent;
+      color: var(--text); font-size: 12.5px; cursor: pointer; display: flex; justify-content: space-between;
+    }
+    .city-opt:hover { background: var(--accent-bg); }
+
+    /* Language selector */
+    .lang-wrap { position: relative; }
+    .lang-dd {
+      position: absolute; top: calc(100% + 6px); right: 0; z-index: 65; width: 175px;
+      background: var(--card); border: 1px solid var(--border-hi); border-radius: 10px;
+      box-shadow: var(--shadow); padding: 4px;
+      display: none !important; pointer-events: none !important;
+    }
+    .lang-dd.open { display: block !important; pointer-events: auto !important; }
+    .lang-opt {
+      width: 100%; display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border: none; border-radius: 7px; background: transparent;
+      color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+    }
+    .lang-opt:hover, .lang-opt.active { background: var(--accent-bg); color: var(--accent); }
+    .flag-svg { width: 18px; height: 13px; border-radius: 2px; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(128,128,128,0.25); }
+
+    /* Risk Cards */
+    .risk-item {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 11px;
+      padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .risk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .rule-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Graph & Charts */
+    .svg-box {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    .svg-box svg { display: block; max-width: 100%; height: auto; }
+
+    /* Modals & AI Drawer (strict pointer-events off when closed for mobile!) */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 80; background: rgba(2, 6, 23, 0.68);
+      display: none !important; pointer-events: none !important;
+      align-items: center; justify-content: center; padding: 12px;
+    }
+    .backdrop.open { display: flex !important; pointer-events: auto !important; }
+    .modal {
+      width: 100%; max-width: 680px; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain;
+      background: var(--card); border: 1px solid var(--border-hi); border-radius: 14px;
+      box-shadow: var(--shadow); padding: 16px;
+    }
+
+    .ai-backdrop {
+      position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.55);
+      display: none !important; pointer-events: none !important;
+    }
+    .ai-backdrop.open { display: block !important; pointer-events: auto !important; }
+    .ai-drawer {
+      position: fixed; top: 0; right: 0; z-index: 95;
+      width: 100%; max-width: 440px; height: 100vh; height: 100dvh;
+      background: var(--card); border-left: 1px solid var(--border-hi); box-shadow: var(--shadow);
+      display: none !important; pointer-events: none !important;
+      flex-direction: column;
+    }
+    .ai-drawer.open { display: flex !important; pointer-events: auto !important; }
+    .ai-head {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg-2);
+    }
+    .ai-ctx-bar {
+      padding: 7px 14px; border-bottom: 1px solid var(--border);
+      background: var(--accent-bg); font-size: 11.5px; color: var(--text-2);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    }
+    .ai-msgs {
+      flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg {
+      max-width: 92%; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.48;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .msg-user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .msg-bot { align-self: flex-start; background: var(--card-2); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+    .msg-meta { font-size: 10.5px; color: var(--text-3); margin-bottom: 4px; font-weight: 600; }
+    .ai-chips {
+      padding: 8px 12px 4px; display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      border-top: 1px solid var(--border);
+    }
+    .ai-foot {
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex; gap: 8px; align-items: flex-end; background: var(--bg-2);
+    }
+    .ai-input {
+      flex: 1; min-height: 42px; max-height: 110px; resize: none;
+      padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-family: inherit;
+      font-size: 16px; /* prevents iOS zoom */
+      outline: none;
+    }
+    .ai-input:focus { border-color: var(--accent); }
+
+    .toast {
+      position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+      z-index: 120; background: var(--text); color: var(--bg);
+      padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      box-shadow: var(--shadow); display: none; pointer-events: none;
+    }
+    .toast.show { display: block; }
+
+    /* Sliders */
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    @media (max-width: 980px) {
+      .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .grid-5, .grid-4 { grid-template-columns: 1fr; }
+      .topbar-row { gap: 6px; }
+      .brand-sub { display: none; }
+    }
+    @media print {
+      html, body { background: #fff !important; color: #000 !important; }
+      .topbar, .tabs-bar, .ethics-strip, .ai-drawer, .ai-backdrop, .toast, .no-print { display: none !important; }
+      .card { border: 1px solid #ccc; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <noscript>
+    <div style="padding:14px;background:#E11D48;color:#FFFFFF;font-family:sans-serif;font-size:13px;font-weight:700;text-align:center;">
+      JavaScript отключён (например, во встроенном просмотрщике файлов). Откройте этот файл в Safari, Chrome, Edge или Firefox.
+    </div>
+  </noscript>
+  <div id="diagBanner" class="diag-banner" role="alert"></div>
+
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="brand-logo">TL</div>
+        <div>
+          <div class="brand-title">TRACE Lite</div>
+          <div class="brand-sub" data-i18n="subtitle">Терминал финансового мониторинга и анализа цепочек</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <!-- Theme Toggle (Moon / Sun SVG) -->
+        <button type="button" class="btn btn-icon" id="btnTheme" title="Сменить тему" aria-label="Сменить тему">
+          <svg id="iconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="iconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+
+        <!-- Language Switcher (6 Languages + Inline SVG Flags) -->
+        <div class="lang-wrap">
+          <button type="button" class="btn" id="btnLang" aria-haspopup="listbox">
+            <span id="langFlagNow"></span>
+            <span id="langCodeNow">RU</span>
+          </button>
+          <div class="lang-dd" id="langDd" role="listbox"></div>
+        </div>
+
+        <!-- Print / PDF -->
+        <button type="button" class="btn no-print" id="btnPrintReport" data-i18n="printPdf">PDF / Печать</button>
+
+        <!-- AI Assistant Drawer Trigger -->
+        <button type="button" class="btn btn-primary" id="btnOpenAi">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span data-i18n="aiBtn">ИИ-ассистент</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ETHICS & ANALYST HINT STRIP -->
+  <div class="ethics-strip">
+    <div class="ethics-inner">
+      <span data-i18n="ethicsNote">Подсказка для аналитика: оценка риска — это приоритет проверки, а не обвинение. Автоматические блокировки отключены; решение принимает специалист.</span>
+      <span class="mono" style="font-size:11px;color:var(--ok)" id="integrityPill">SHA-256: OK</span>
+    </div>
+  </div>
+
+  <!-- 8-TAB NAVIGATION BAR (ALL DIRECTLY VISIBLE) -->
+  <nav class="tabs-bar" aria-label="Разделы">
+    <div class="tabs-inner">
+      <button type="button" class="tab-btn active" data-tab="data"><span data-i18n="tabData">1. Данные</span> <span class="tab-badge" id="bdgData">0</span></button>
+      <button type="button" class="tab-btn" data-tab="risks"><span data-i18n="tabRisks">2. Риски</span> <span class="tab-badge" id="bdgRisks">0</span></button>
+      <button type="button" class="tab-btn" data-tab="graph"><span data-i18n="tabGraph">3. Граф</span> <span class="tab-badge" id="bdgGraph">0</span></button>
+      <button type="button" class="tab-btn" data-tab="links"><span data-i18n="tabLinks">4. Связи и цепочки</span> <span class="tab-badge" id="bdgLinks">0</span></button>
+      <button type="button" class="tab-btn" data-tab="crypto"><span data-i18n="tabCrypto">5. Крипто-мост</span> <span class="tab-badge" id="bdgCrypto">0</span></button>
+      <button type="button" class="tab-btn" data-tab="calib"><span data-i18n="tabCalib">6. Калибровка правил</span></button>
+      <button type="button" class="tab-btn" data-tab="audit"><span data-i18n="tabAudit">7. Защита и аудит</span> <span class="tab-badge" id="bdgAudit">0</span></button>
+      <button type="button" class="tab-btn" data-tab="export"><span data-i18n="tabExport">8. Экспорт</span></button>
+    </div>
+  </nav>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="main">
+    <!-- ==================== TAB 1: DATA & EXPRESS SCANNER ==================== -->
+    <section class="tab-panel active" id="panel-data">
+      <div class="grid-2">
+        <!-- Dropzone -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span data-i18n="uploadTitle">Загрузка выписки CSV</span> <button type="button" class="help-q" data-help="csv">?</button></div>
+            <span class="pill pill-info" id="datasetSourceTag">demo_1000.csv</span>
+          </div>
+          <div class="dropzone" id="dropzone">
+            <div style="font-weight:700;font-size:13.5px" data-i18n="dropText">Перетащите CSV-файл сюда или нажмите для выбора</div>
+            <div style="font-size:11.5px;color:var(--text-3)">UTF-8, 8 колонок: transaction_id, timestamp, sender_account, receiver_account, amount, channel, city, sender_account_age_days</div>
+            <input type="file" id="csvInput" accept=".csv,.txt,text/csv,text/plain,application/vnd.ms-excel" style="display:none" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px">
+              <button type="button" class="btn btn-primary btn-xs" id="btnPickCsv" data-i18n="pickCsv">Выбрать CSV</button>
+              <button type="button" class="btn btn-xs" id="btnLoadDemo" data-i18n="loadDemo">Демо-набор (1 000 опер.)</button>
+              <button type="button" class="btn btn-xs" id="btnAskScreenData">Спросить ИИ по экрану</button>
+            </div>
+          </div>
+          <div id="csvAuditBox" style="margin-top:10px;font-size:12px;color:var(--text-2)"></div>
+        </div>
+
+        <!-- Express File Danger Scanner -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span data-i18n="scannerTitle">Экспресс-сканер файла</span> <button type="button" class="help-q" data-help="scanner">?</button></div>
+            <span class="pill pill-high" id="scannerLevelPill">—</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+            <div id="scannerGauge" style="width:108px;height:108px;flex-shrink:0"></div>
+            <div style="flex:1;min-width:190px">
+              <div style="font-size:12.5px;color:var(--text-2);margin-bottom:8px" id="scannerSummaryText">Загрузка...</div>
+              <div id="scannerTop3" style="display:flex;flex-direction:column;gap:6px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid-5" style="margin-bottom:12px" id="dataKpis"></div>
+
+      <!-- Data Table Card -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="tableTitle">Реестр операций</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input type="text" class="input" id="searchData" placeholder="Поиск ID / счёт..." style="width:170px" />
+            <div class="city-wrap">
+              <input type="text" class="input" id="cityData" placeholder="Город (умный поиск)..." autocomplete="off" />
+              <button type="button" class="city-clear" id="cityClearData" aria-label="Очистить">×</button>
+              <div class="city-dd" id="cityDdData"></div>
+            </div>
+            <select class="select" id="channelData">
+              <option value="">Все каналы</option>
+              <option value="mobile">mobile</option>
+              <option value="card">card</option>
+              <option value="web">web</option>
+              <option value="atm">atm</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Дата / время</th>
+                <th>Отправитель</th>
+                <th>Получатель</th>
+                <th>Сумма (₸)</th>
+                <th>Канал</th>
+                <th>Город</th>
+                <th>Возраст счёта <button type="button" class="help-q" data-help="age" style="margin-left:3px">?</button></th>
+                <th>Риск</th>
+                <th>Статус</th>
+              </tr>
+            </thead>
+            <tbody id="dataTbody"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap;gap:8px">
+          <span style="font-size:12px;color:var(--text-3)" id="dataPageInfo"></span>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn btn-xs" id="btnPrevPage">← Назад</button>
+            <button type="button" class="btn btn-xs" id="btnNextPage">Вперёд →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: RISKS & SVG CHARTS ==================== -->
+    <section class="tab-panel" id="panel-risks">
+      <!-- 3 Interactive SVG Charts -->
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Распределение скоринга <button type="button" class="help-q" data-help="score">?</button></div></div>
+          <div class="svg-box" id="chartDist"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Срабатывания правил</div></div>
+          <div class="svg-box" id="chartRules"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Активность по часам (00–23)</div></div>
+          <div class="svg-box" id="chartHours"></div>
+        </div>
+      </div>
+
+      <!-- Filters + Risk List -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Приоритетные операции на проверку <span class="pill pill-info" id="riskCountPill">0</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input type="text" class="input" id="searchRisk" placeholder="Поиск ID / счёт..." style="width:160px" />
+            <div class="city-wrap">
+              <input type="text" class="input" id="cityRisk" placeholder="Город..." autocomplete="off" />
+              <button type="button" class="city-clear" id="cityClearRisk" aria-label="Очистить">×</button>
+              <div class="city-dd" id="cityDdRisk"></div>
+            </div>
+            <select class="select" id="minScoreRisk">
+              <option value="70">Риск ≥ 70 (высокий)</option>
+              <option value="45">Риск ≥ 45 (средний+)</option>
+              <option value="0">Все операции</option>
+            </select>
+            <select class="select" id="statusFilterRisk">
+              <option value="">Любой статус</option>
+              <option value="new">Новый</option>
+              <option value="in_review">В работе</option>
+              <option value="flagged">Отметить для проверки</option>
+              <option value="cleared">Без замечаний</option>
+            </select>
+          </div>
+        </div>
+        <div id="riskList"></div>
+        <div style="text-align:center;margin-top:8px">
+          <button type="button" class="btn btn-xs" id="btnMoreRisks" style="display:none">Показать ещё</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 3-MODE SVG GRAPH + CINEMA MODE ==================== -->
+    <section class="tab-panel" id="panel-graph">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Граф движения средств <button type="button" class="help-q" data-help="graph">?</button></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn-xs btn-primary" data-gmode="chain">Цепочка дропов</button>
+            <button type="button" class="btn btn-xs" data-gmode="net">Сеть 1–2 шага</button>
+            <button type="button" class="btn btn-xs" data-gmode="comm">Сообщества</button>
+            <button type="button" class="btn btn-xs" id="btnCinema">▶ Кинорежим</button>
+            <button type="button" class="btn btn-xs" id="btnGraphSvg">SVG</button>
+            <button type="button" class="btn btn-xs" id="btnGraphPng">PNG</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+          <label style="font-size:12px;color:var(--text-2)">Выбор цепочки / узла:</label>
+          <select class="select" id="graphSelect" style="min-width:240px"></select>
+          <span class="pill pill-info" id="graphInfoPill">—</span>
+        </div>
+        <div class="svg-box" id="graphContainer" style="min-height:290px"></div>
+        <div style="font-size:11.5px;color:var(--text-3);margin-top:8px" id="graphLegend">
+          Нажмите на любой узел счёта в графе, чтобы открыть досье. Красная метка «ATM · Снятие наличных» указывает на смену канала на обнал.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: LINKS, HUBS & CHAINS ==================== -->
+    <section class="tab-panel" id="panel-links">
+      <div class="grid-2">
+        <!-- Chains & Cycles -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Обнаруженные цепочки и циклы <button type="button" class="help-q" data-help="chains">?</button></div>
+            <span class="pill pill-high" id="chainsCountPill">0</span>
+          </div>
+          <div id="chainsList"></div>
+        </div>
+
+        <!-- Hubs with strict threshold -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Хабы (точки скопления и распыления) <button type="button" class="help-q" data-help="hubs">?</button></div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <label style="font-size:11.5px;color:var(--text-2)">Порог контрагентов ≥</label>
+              <select class="select" id="hubMinInput" style="min-height:30px;padding:3px 8px">
+                <option value="4">4</option>
+                <option value="5" selected>5 (реком.)</option>
+                <option value="7">7</option>
+                <option value="10">10</option>
+              </select>
+            </div>
+          </div>
+          <div id="hubsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: CRYPTO-BRIDGE ==================== -->
+    <section class="tab-panel" id="panel-crypto">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Крипто-мост (сопоставление фиат ↔ криптокошельки) <button type="button" class="help-q" data-help="crypto">?</button></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <input type="file" id="cryptoCsvInput" accept=".csv,.txt,text/csv,text/plain,application/vnd.ms-excel" style="display:none" />
+            <button type="button" class="btn btn-xs" id="btnPickCrypto">Загрузить крипто CSV</button>
+            <button type="button" class="btn btn-primary btn-xs" id="btnLoadDemoCrypto">Демо крипто (25 записей)</button>
+          </div>
+        </div>
+        <div id="cryptoSummary" style="font-size:12.5px;color:var(--text-2);margin-bottom:10px"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Фиат ID</th>
+                <th>Счёт</th>
+                <th>Город</th>
+                <th>Фиат сумма</th>
+                <th>Криптокошелёк</th>
+                <th>Эквивалент (₸)</th>
+                <th>Δ времени</th>
+                <th>Совпадение</th>
+              </tr>
+            </thead>
+            <tbody id="cryptoTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: CALIBRATION & CONFUSION MATRIX ==================== -->
+    <section class="tab-panel" id="panel-calib">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Веса правил и порог риска</div>
+            <button type="button" class="btn btn-xs" id="btnResetWeights">Сбросить по умолчанию</button>
+          </div>
+          <div style="margin-bottom:12px;padding:10px;background:var(--card-2);border-radius:9px;border:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;font-weight:700;font-size:12.5px;margin-bottom:4px">
+              <span>Порог высокого риска (threshold)</span>
+              <span class="mono" id="thrValLabel">70</span>
+            </div>
+            <input type="range" id="thrSlider" min="40" max="90" value="70" style="width:100%" />
+            <div style="font-size:11px;color:var(--text-3);margin-top:4px">
+              Антидискриминационное ограничение: если сработали только статические признаки (новый счёт или ATM без поведенческих аномалий), балл жёстко ограничен ≤ 69.
+            </div>
+          </div>
+          <div id="weightsList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Метрики качества и матрица ошибок <button type="button" class="btn btn-xs" id="btnExplainMatrix">? Что это?</button></div>
+          </div>
+          <div id="metricsBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: INTEGRITY VAULT & AUDIT LOG ==================== -->
+    <section class="tab-panel" id="panel-audit">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Хранилище целостности (SHA-256) <button type="button" class="help-q" data-help="sha">?</button></div>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn btn-xs btn-ok" id="btnVerifyVault">Проверить сейчас</button>
+              <button type="button" class="btn btn-xs btn-danger" id="btnSimTamper">Тест подмены</button>
+            </div>
+          </div>
+          <div id="vaultBox" style="font-size:12.5px;display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Журнал действий аналитика (цепочка хэшей)</div>
+            <span class="pill pill-info" id="auditCountPill">0</span>
+          </div>
+          <div class="table-wrap" style="max-height:360px">
+            <table>
+              <thead><tr><th>Время</th><th>Событие</th><th>Хэш записи</th></tr></thead>
+              <tbody id="auditTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 8: EXPORT ==================== -->
+    <section class="tab-panel" id="panel-export">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Экспорт results.csv и отчётов</div>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-2);margin-top:0">
+          Выберите колонки и фильтр для выгрузки итогового файла. Файл сохраняется в UTF-8 с защитой от CSV-инъекций.
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <label><input type="checkbox" id="expOnlyFlagged" /> Только операции ≥ порога риска (<span id="expThrNum">70</span>)</label>
+          <label><input type="checkbox" id="expIncludeStatus" checked /> Включить статус аналитика</label>
+          <label><input type="checkbox" id="expIncludeReasons" checked /> Включить текстовые причины</label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" id="btnExportCsv">Скачать results.csv</button>
+          <button type="button" class="btn" id="btnExportAudit">Скачать audit_log.json</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- GENERIC MODAL (DOSSIER / HELP / MATRIX EXPLAINER) -->
+  <div class="backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="card-head" style="margin-bottom:12px">
+        <div class="card-title" id="modalTitle">Информация</div>
+        <button type="button" class="btn btn-xs" id="btnCloseModal">Закрыть ✕</button>
+      </div>
+      <div id="modalBody" style="font-size:13px;line-height:1.5"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN-AWARE AI ASSISTANT DRAWER -->
+  <div class="ai-backdrop" id="aiBackdrop"></div>
+  <aside class="ai-drawer" id="aiDrawer" aria-label="ИИ-ассистент">
+    <div class="ai-head">
+      <div>
+        <div style="font-weight:800;font-size:14px">ИИ-ассистент TRACE</div>
+        <div style="font-size:11px;color:var(--text-3)">Режим только чтение · Черновик для аналитика</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn btn-xs" id="btnAiKey" title="Gemini API Key">API ключ</button>
+        <button type="button" class="btn btn-xs" id="btnCloseAi">✕</button>
+      </div>
+    </div>
+    <div class="ai-ctx-bar">
+      <span id="aiCtxLabel">Экран: Данные</span>
+      <span class="pill pill-info" id="aiModePill">Локальный + Gemini</span>
+    </div>
+    <div id="aiKeyPanel" style="display:none;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--card-2)">
+      <div style="font-size:11.5px;color:var(--text-2);margin-bottom:6px">Необязательно: вставьте ключ Gemini API для свободного диалога по данным экрана (хранится только в браузере). Без ключа работает умный локальный разбор.</div>
+      <div style="display:flex;gap:6px">
+        <input type="password" id="aiKeyInput" class="input" placeholder="AIza..." style="flex:1;min-height:34px" />
+        <button type="button" class="btn btn-primary btn-xs" id="btnSaveKey">Сохранить</button>
+      </div>
+    </div>
+    <div class="ai-msgs" id="aiMsgs"></div>
+    <div class="ai-chips" id="aiChips">
+      <button type="button" class="btn btn-xs" data-q="Что ты сейчас видишь на этом экране?">Что ты видишь?</button>
+      <button type="button" class="btn btn-xs" data-q="С каких 3 операций лучше начать проверку?">С чего начать?</button>
+      <button type="button" class="btn btn-xs" data-q="А что если он перевёл другому человеку и тот снял наличные?">Перевёл → снял ATM?</button>
+      <button type="button" class="btn btn-xs" data-q="Какие цепочки и хабы найдены?">Цепочки и хабы</button>
+    </div>
+    <div class="ai-foot">
+      <textarea id="aiInput" class="ai-input" rows="1" placeholder="Задайте любой вопрос по данным или экрану..."></textarea>
+      <button type="button" class="btn btn-primary" id="btnSendAi" style="min-height:42px">Отправить</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =====================================================================
+       1. SAFE STORAGE, PURE-JS SHA-256, ESCAPING & UTILITIES
+       ===================================================================== */
+    const safeStore = {
+      get(k, d = '') { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+    };
+
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const fmtNum = n => Math.round(Number(n) || 0).toLocaleString('ru-RU');
+    const toMs = ts => {
+      if (!ts) return 0;
+      const t = Date.parse(String(ts).replace(' ', 'T'));
+      return Number.isFinite(t) ? t : 0;
+    };
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function safePrint() {
+      try { window.print(); } catch { toast('Печать недоступна в этом окне браузера.'); }
+    }
+
+    // Pure-JS SHA-256 (works offline on file:// and every mobile browser)
+    function sha256(ascii) {
+      function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
+      const mathPow = Math.pow, maxWord = mathPow(2, 32);
+      let result = '', words = [], asciiBitLength = ascii.length * 8;
+      const hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [];
+      let primeCounter = k.length, isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      const utf8 = unescape(encodeURIComponent(ascii));
+      asciiBitLength = utf8.length * 8;
+      let str = utf8 + '\x80';
+      while ((str.length % 64) - 56) str += '\x00';
+      for (let i = 0; i < str.length; i++) {
+        const j = str.charCodeAt(i);
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words.length] = (asciiBitLength / maxWord) | 0;
+      words[words.length] = asciiBitLength;
+      const H = hash.slice(0, 8);
+      for (let j = 0; j < words.length;) {
+        const w = words.slice(j, j += 16), oldH = H.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = H[0], e = H[4];
+          const temp1 = H[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & H[5]) ^ ((~e) & H[6])) + k[i] +
+            (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & H[1]) ^ (a & H[2]) ^ (H[1] & H[2]));
+          H.unshift((temp1 + temp2) | 0); H[4] = (H[4] + temp1) | 0; H.pop();
+        }
+        for (let i = 0; i < 8; i++) H[i] = (H[i] + oldH[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (H[i] >> (j * 8)) & 255;
+          result += (b < 16 ? '0' : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    function downloadFile(name, text, mime) {
+      try {
+        const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = name; a.rel = 'noopener';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+        toast('✓ ' + name);
+      } catch {
+        openModal(name, `<p style="margin-bottom:8px">Скопируйте содержимое:</p><textarea id="fallbackCopyArea" class="input mono" style="width:100%;height:200px;font-size:11px" readonly>${esc(text)}</textarea><button type="button" class="btn btn-primary btn-xs" style="margin-top:8px" id="btnFallbackCopy">Копировать</button>`);
+        const btn = document.getElementById('btnFallbackCopy');
+        if (btn) btn.addEventListener('click', () => {
+          const ta = document.getElementById('fallbackCopyArea');
+          if (ta) { ta.select(); try { document.execCommand('copy'); toast('✓ Скопировано'); } catch {} }
+        });
+      }
+    }
+
+    function resolveSvgVars(svgEl) {
+      const cs = getComputedStyle(document.documentElement);
+      let raw = new XMLSerializer().serializeToString(svgEl);
+      raw = raw.replace(/var\((--[a-zA-Z0-9-]+)\)/g, (_, v) => cs.getPropertyValue(v).trim() || '#64748B');
+      if (!/xmlns=/.test(raw)) raw = raw.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      return raw;
+    }
+
+    /* =====================================================================
+       2. I18N (6 LANGUAGES + INLINE VECTOR SVG FLAGS + AGE PLURALIZATION)
+       ===================================================================== */
+    const FLAGS = {
+      ru: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="4" fill="#fff"/><rect y="4" width="18" height="4" fill="#0039A6"/><rect y="8" width="18" height="4" fill="#D52B1E"/></svg>`,
+      kk: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#00AFCA"/><circle cx="9" cy="5.5" r="2.2" fill="#FEC50C"/><rect x="1.2" y="1" width="1.2" height="10" fill="#FEC50C"/></svg>`,
+      en: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#012169"/><path d="M0,0 L18,12 M18,0 L0,12" stroke="#fff" stroke-width="2.2"/><path d="M9,0 V12 M0,6 H18" stroke="#fff" stroke-width="3.2"/><path d="M9,0 V12 M0,6 H18" stroke="#C8102E" stroke-width="1.8"/></svg>`,
+      ja: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#fff"/><circle cx="9" cy="6" r="3.4" fill="#BC002D"/></svg>`,
+      zh: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#DE2910"/><circle cx="4" cy="4" r="1.4" fill="#FFDE00"/><circle cx="7" cy="2.3" r="0.5" fill="#FFDE00"/><circle cx="8" cy="4" r="0.5" fill="#FFDE00"/><circle cx="7" cy="5.7" r="0.5" fill="#FFDE00"/></svg>`,
+      es: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="3" fill="#AA151B"/><rect y="3" width="18" height="6" fill="#F1BF00"/><rect y="9" width="18" height="3" fill="#AA151B"/></svg>`
+    };
+    const LANG_NAMES = { ru: 'Русский', kk: 'Қазақша', en: 'English', ja: '日本語', zh: '中文', es: 'Español' };
+
+    const I18N = {
+      ru: {
+        subtitle: 'Терминал финансового мониторинга и анализа цепочек',
+        printPdf: 'PDF / Печать', aiBtn: 'ИИ-ассистент',
+        ethicsNote: 'Подсказка для аналитика: оценка риска — это приоритет проверки, а не обвинение. Автоматические блокировки отключены; решение принимает специалист.',
+        tabData: '1. Данные', tabRisks: '2. Риски', tabGraph: '3. Граф', tabLinks: '4. Связи и цепочки',
+        tabCrypto: '5. Крипто-мост', tabCalib: '6. Калибровка правил', tabAudit: '7. Защита и аудит', tabExport: '8. Экспорт',
+        uploadTitle: 'Загрузка выписки CSV', dropText: 'Перетащите CSV-файл сюда или нажмите для выбора',
+        pickCsv: 'Выбрать CSV', loadDemo: 'Демо-набор (1 000 опер.)', scannerTitle: 'Экспресс-сканер файла', tableTitle: 'Реестр операций'
+      },
+      kk: {
+        subtitle: 'Қаржылық мониторинг және тізбектерді талдау терминалы',
+        printPdf: 'PDF / Басып шығару', aiBtn: 'ЖИ-көмекші',
+        ethicsNote: 'Талдаушыға кеңес: тәуекел балы — тексеру басымдығы, айыптау емес. Автобұғаттау өшірулі; шешімді маман қабылдайды.',
+        tabData: '1. Деректер', tabRisks: '2. Тәуекелдер', tabGraph: '3. Граф', tabLinks: '4. Байланыстар',
+        tabCrypto: '5. Крипто-көпір', tabCalib: '6. Ережелер', tabAudit: '7. Қорғау және аудит', tabExport: '8. Экспорт',
+        uploadTitle: 'CSV үзіндісін жүктеу', dropText: 'CSV файлын осында апарыңыз немесе таңдаңыз',
+        pickCsv: 'CSV таңдау', loadDemo: 'Демо-жиын (1 000 опер.)', scannerTitle: 'Файл экспресс-сканері', tableTitle: 'Операциялар тізілімі'
+      },
+      en: {
+        subtitle: 'Financial Monitoring & Transaction Chain Workstation',
+        printPdf: 'PDF / Print', aiBtn: 'AI Assistant',
+        ethicsNote: 'Analyst Hint: risk score indicates review priority, not guilt. Automated blocking is disabled; final decisions belong to a human analyst.',
+        tabData: '1. Data', tabRisks: '2. Risks', tabGraph: '3. Graph', tabLinks: '4. Links & Chains',
+        tabCrypto: '5. Crypto-Bridge', tabCalib: '6. Rule Calibration', tabAudit: '7. Integrity & Audit', tabExport: '8. Export',
+        uploadTitle: 'Upload CSV Statement', dropText: 'Drop a CSV file here or tap to select',
+        pickCsv: 'Choose CSV', loadDemo: 'Demo Dataset (1,000 ops)', scannerTitle: 'Express File Scanner', tableTitle: 'Transactions Registry'
+      },
+      ja: {
+        subtitle: '金融モニタリング・資金経路分析ターミナル',
+        printPdf: 'PDF / 印刷', aiBtn: 'AIアシスタント',
+        ethicsNote: 'アナリスト向けヒント：リスクスコアは確認優先度であり断定ではありません。自動ブロックは無効で、最終判断は担当者が行います。',
+        tabData: '1. データ', tabRisks: '2. リスク', tabGraph: '3. グラフ', tabLinks: '4. 連鎖・ハブ',
+        tabCrypto: '5. 暗号資産', tabCalib: '6. ルール調整', tabAudit: '7. 改ざん検知', tabExport: '8. 出力',
+        uploadTitle: 'CSVアップロード', dropText: 'CSVファイルをドロップまたは選択',
+        pickCsv: 'CSV選択', loadDemo: 'デモ (1,000件)', scannerTitle: 'ファイル簡易スキャン', tableTitle: '取引一覧'
+      },
+      zh: {
+        subtitle: '金融监测与资金链路分析终端',
+        printPdf: 'PDF / 打印', aiBtn: 'AI 助手',
+        ethicsNote: '分析师提示：风险评分仅代表复核优先级，不构成定性。自动拦截已禁用，最终决定由人工分析师作出。',
+        tabData: '1. 数据', tabRisks: '2. 风险', tabGraph: '3. 图谱', tabLinks: '4. 链路与枢纽',
+        tabCrypto: '5. 加密桥接', tabCalib: '6. 规则校准', tabAudit: '7. 防篡改审计', tabExport: '8. 导出',
+        uploadTitle: '上传 CSV 账单', dropText: '拖放 CSV 文件到此处或点击选择',
+        pickCsv: '选择 CSV', loadDemo: '演示数据 (1,000 笔)', scannerTitle: '文件快速扫描', tableTitle: '交易明细表'
+      },
+      es: {
+        subtitle: 'Terminal de Monitoreo Financiero y Cadenas',
+        printPdf: 'PDF / Imprimir', aiBtn: 'Asistente IA',
+        ethicsNote: 'Nota para analistas: el puntaje de riesgo indica prioridad de revisión, no culpabilidad. El bloqueo automático está desactivado.',
+        tabData: '1. Datos', tabRisks: '2. Riesgos', tabGraph: '3. Grafo', tabLinks: '4. Vínculos',
+        tabCrypto: '5. Puente Cripto', tabCalib: '6. Calibración', tabAudit: '7. Integridad', tabExport: '8. Exportar',
+        uploadTitle: 'Cargar CSV', dropText: 'Arrastra un archivo CSV o toca para elegir',
+        pickCsv: 'Elegir CSV', loadDemo: 'Demo (1,000 ops)', scannerTitle: 'Escáner Exprés', tableTitle: 'Registro de operaciones'
+      }
+    };
+
+    function fmtAgeDays(n) {
+      const v = Math.max(0, Math.round(Number(n) || 0));
+      const l = state.lang;
+      if (l === 'kk') return `${v} күн`;
+      if (l === 'en') return v === 1 ? '1 day' : `${v} days`;
+      if (l === 'ja') return `${v}日`;
+      if (l === 'zh') return `${v}天`;
+      if (l === 'es') return v === 1 ? '1 día' : `${v} días`;
+      const m10 = v % 10, m100 = v % 100;
+      if (m10 === 1 && m100 !== 11) return `${v} день`;
+      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${v} дня`;
+      return `${v} дней`;
+    }
+
+    const STATUS_LABELS = {
+      new: { label: 'Новый', cls: 'pill-info' },
+      in_review: { label: 'В работе', cls: 'pill-med' },
+      flagged: { label: 'Отметить для проверки', cls: 'pill-high' },
+      cleared: { label: 'Без замечаний', cls: 'pill-low' }
+    };
+
+    /* =====================================================================
+       3. RULES & KAZAKHSTAN CITIES (SMART FUZZY SEARCH)
+       ===================================================================== */
+    const DEFAULT_RULES = [
+      { id: 'transit', name: 'Транзит (пришло → быстро ушло)', w: 28, behavior: true },
+      { id: 'cycle', name: 'Циклический перевод (A→B→C→A)', w: 32, behavior: true },
+      { id: 'travel', name: 'Невозможный перелёт (далёкие города < 40 мин)', w: 30, behavior: true },
+      { id: 'burst', name: 'Быстрая серия переводов (≥4 за 10 мин)', w: 24, behavior: true },
+      { id: 'spike', name: 'Резкий скачок суммы (≥4× от обычной)', w: 24, behavior: true },
+      { id: 'struct', name: 'Структурирование под круглый порог', w: 18, behavior: true },
+      { id: 'night', name: 'Ночная крупная операция (00:00–05:59)', w: 14, behavior: true },
+      { id: 'cashout', name: 'Смена канала на обнал (online → atm)', w: 20, behavior: true },
+      { id: 'new_acc', name: 'Молодой счёт отправителя (≤ 14 дней)', w: 15, behavior: false },
+      { id: 'atm_ch', name: 'Операция через канал ATM (статический)', w: 10, behavior: false }
+    ];
+
+    const KZ_CITIES = [
+      { name: 'Алматы', aliases: ['almaty','алмата','fkvfns','алм'] },
+      { name: 'Астана', aliases: ['astana','нур-султан','nur-sultan','fcnfyf','аст'] },
+      { name: 'Шымкент', aliases: ['shymkent','чимкент','ibvrtyn','шым'] },
+      { name: 'Актобе', aliases: ['aktobe','актюбинск','frnj,t'] },
+      { name: 'Караганда', aliases: ['karaganda','караганды','rfhfufylf'] },
+      { name: 'Кызылорда', aliases: ['kyzylorda','кзыл-орда','rskshlf','кызыл'] },
+      { name: 'Атырау', aliases: ['atyrau','гурьев','fnshe'] },
+      { name: 'Тараз', aliases: ['taraz','джамбул','nfhfp'] },
+      { name: 'Костанай', aliases: ['kostanay','кустанай','rjcnfyfq'] },
+      { name: 'Павлодар', aliases: ['pavlodar','gfdkjlfh'] },
+      { name: 'Актау', aliases: ['aktau','frnfe'] },
+      { name: 'Семей', aliases: ['semey','семипалатинск','ctvtq'] },
+      { name: 'Уральск', aliases: ['uralsk','орал','ehfkmcr'] },
+      { name: 'Кокшетау', aliases: ['kokshetau','rjrctne'] },
+      { name: 'Туркестан', aliases: ['turkestan','nehrecnfy'] }
+    ];
+
+    /* =====================================================================
+       4. APPLICATION STATE
+       ===================================================================== */
+    const state = {
+      theme: safeStore.get('trace_theme', 'dark') === 'light' ? 'light' : 'dark',
+      lang: ['ru','kk','en','ja','zh','es'].includes(safeStore.get('trace_lang', 'ru')) ? safeStore.get('trace_lang', 'ru') : 'ru',
+      tab: 'data',
+      sourceName: 'demo_1000.csv',
+      hasLabel: true,
+      rawRows: [],
+      scored: [],
+      chains: [],
+      hubs: [],
+      accounts: {},
+      cryptoRows: [],
+      cryptoMatches: [],
+      auditInfo: { issues: [], dupes: 0, empty: 0, neg: 0, formulas: 0, selfTx: 0 },
+      weights: Object.fromEntries(DEFAULT_RULES.map(r => [r.id, r.w])),
+      threshold: 70,
+      hubMin: 5,
+      statuses: {},
+      dataPage: 1,
+      riskLimit: 25,
+      gMode: 'chain',
+      cinemaTimer: null,
+      cinemaStep: 0,
+      selectedAcc: null,
+      vault: { frozenHash: '', tampered: false, log: [] }
+    };
+
+    /* =====================================================================
+       5. DETERMINISTIC 1,000-ROW KAZAKHSTAN DEMO DATASET & CSV PARSER
+       ===================================================================== */
+    function buildDemoRows() {
+      let seed = 20261228;
+      const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      const pick = arr => arr[Math.floor(rnd() * arr.length)];
+      const cities = KZ_CITIES.map(c => c.name);
+      const channels = ['mobile','mobile','mobile','card','card','web','atm'];
+      const rows = [];
+      const pad = n => String(n).padStart(2, '0');
+      const fmtTs = ms => {
+        const d = new Date(ms);
+        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      };
+      const add = (ms, s, r, amt, ch, city, age, lbl = 0) => rows.push({
+        timestamp: fmtTs(ms), sender_account: s, receiver_account: r,
+        amount: Math.round(amt), channel: ch, city, sender_account_age_days: age, _label: lbl
+      });
+
+      // Planted Chain 1: 4-hop night mule chain -> ATM cash-out
+      const t0 = Date.parse('2026-11-14T02:10:15');
+      add(t0, 'ACC0201', 'ACC0202', 495000, 'web', 'Алматы', 11, 1);
+      add(t0 + 11*60000, 'ACC0202', 'ACC0203', 488000, 'mobile', 'Алматы', 6, 1);
+      add(t0 + 24*60000, 'ACC0203', 'ACC0204', 480000, 'mobile', 'Астана', 9, 1);
+      add(t0 + 37*60000, 'ACC0204', 'ACC0205', 472000, 'atm', 'Шымкент', 4, 1);
+
+      // Planted Chain 2: 5-hop structuring + ATM cash-out
+      const t1 = Date.parse('2026-11-18T19:05:00');
+      add(t1, 'ACC0206', 'ACC0207', 995000, 'web', 'Актобе', 420, 1);
+      add(t1 + 9*60000, 'ACC0207', 'ACC0208', 980000, 'mobile', 'Актобе', 5, 1);
+      add(t1 + 21*60000, 'ACC0208', 'ACC0209', 965000, 'mobile', 'Караганда', 8, 1);
+      add(t1 + 34*60000, 'ACC0209', 'ACC0210', 950000, 'mobile', 'Кызылорда', 10, 1);
+      add(t1 + 49*60000, 'ACC0210', 'ACC0211', 935000, 'atm', 'Атырау', 7, 1);
+
+      // Planted Cycle 1: A -> B -> C -> A
+      const t2 = Date.parse('2026-11-20T22:15:00');
+      add(t2, 'ACC0212', 'ACC0213', 380000, 'mobile', 'Тараз', 280, 1);
+      add(t2 + 16*60000, 'ACC0213', 'ACC0214', 374000, 'web', 'Тараз', 190, 1);
+      add(t2 + 31*60000, 'ACC0214', 'ACC0212', 369000, 'mobile', 'Тараз', 310, 1);
+
+      // Impossible travel
+      const t4 = Date.parse('2026-11-12T14:10:00');
+      add(t4, 'ACC0219', 'ACC0015', 42000, 'card', 'Кызылорда', 540, 1);
+      add(t4 + 14*60000, 'ACC0219', 'ACC0033', 185000, 'card', 'Астана', 540, 1);
+
+      // Inbound Hub (10 senders -> ACC0221 -> ATM cash-out ACC0222)
+      const t6 = Date.parse('2026-11-19T16:00:00');
+      for (let i = 1; i <= 10; i++) {
+        add(t6 + i*6*60000, `ACC${String(i).padStart(4,'0')}`, 'ACC0221', 49800, 'mobile', 'Алматы', 240 + i*10, 1);
+      }
+      add(t6 + 68*60000, 'ACC0221', 'ACC0222', 488000, 'atm', 'Алматы', 12, 1);
+
+      // Outbound Hub (ACC0223 -> 9 recipients)
+      const t7 = Date.parse('2026-11-21T18:20:00');
+      for (let i = 11; i <= 19; i++) {
+        add(t7 + (i-11)*4*60000, 'ACC0223', `ACC${String(i).padStart(4,'0')}`, 99500, 'web', 'Астана', 18, 1);
+      }
+
+      // Amount Spike + Night
+      const tSpike = Date.parse('2026-11-03T12:00:00');
+      for (let d = 0; d < 8; d++) add(tSpike + d*2*86400000, 'ACC0224', `ACC${String(30+d).padStart(4,'0')}`, 18000, 'mobile', 'Павлодар', 700, 0);
+      add(Date.parse('2026-11-24T03:12:45'), 'ACC0224', 'ACC0195', 320000, 'mobile', 'Павлодар', 720, 1);
+
+      // Rapid Burst
+      const t8 = Date.parse('2026-11-22T02:44:00');
+      for (let k = 0; k < 5; k++) add(t8 + k*45000, 'ACC0225', `ACC${String(40+k).padStart(4,'0')}`, 49900, 'mobile', 'Актау', 360, 1);
+
+      // Benign Anti-Discrimination Controls (new age / ATM only, daytime normal)
+      add(Date.parse('2026-11-10T14:25:00'), 'ACC0227', 'ACC0060', 12500, 'mobile', 'Кызылорда', 4, 0);
+      add(Date.parse('2026-11-12T11:40:00'), 'ACC0228', 'ACC0062', 20000, 'atm', 'Туркестан', 6, 0);
+
+      // Background normal transactions up to 1,000
+      const accHome = {}, accAge = {};
+      for (let i = 1; i <= 190; i++) {
+        const id = `ACC${String(i).padStart(4,'0')}`;
+        accHome[id] = cities[i % cities.length];
+        accAge[id] = 120 + (i * 17) % 1400;
+      }
+      const baseStart = Date.parse('2026-11-01T08:00:00');
+      while (rows.length < 1000) {
+        const si = 1 + Math.floor(rnd() * 190);
+        let ri = 1 + Math.floor(rnd() * 190);
+        if (ri === si) ri = (ri % 190) + 1;
+        const s = `ACC${String(si).padStart(4,'0')}`;
+        const r = `ACC${String(ri).padStart(4,'0')}`;
+        const day = Math.floor(rnd() * 27);
+        const hr = 8 + Math.floor(rnd() * 13);
+        const ms = baseStart + day*86400000 + (hr - 8)*3600000 + Math.floor(rnd()*3600000);
+        let amt = Math.round((4000 + rnd() * 68000) / 100) * 100;
+        if (amt >= 49000 && amt < 50000) amt = 46200;
+        add(ms, s, r, amt, pick(channels), accHome[s], accAge[s], 0);
+      }
+
+      rows.sort((a, b) => toMs(a.timestamp) - toMs(b.timestamp));
+      return rows.map((r, i) => ({ transaction_id: `T${String(i+1).padStart(6,'0')}`, ...r }));
+    }
+
+    function parseCsv(text) {
+      const clean = String(text || '').replace(/^\uFEFF/, '').trim();
+      const lines = clean.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) throw new Error('Файл пустой или содержит меньше 2 строк.');
+      const sep = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
+      const splitLine = line => {
+        const out = []; let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { inQ = !inQ; }
+          else if (ch === sep && !inQ) { out.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        out.push(cur.trim());
+        return out;
+      };
+      const hdr = splitLine(lines[0]).map(h => h.toLowerCase().replace(/^"|"$/g, ''));
+      const idx = name => hdr.indexOf(name);
+      const hasLabel = idx('is_suspicious') >= 0 || idx('label') >= 0;
+      const lblIdx = idx('is_suspicious') >= 0 ? idx('is_suspicious') : idx('label');
+
+      const seen = new Set(), rows = [];
+      const audit = { issues: [], dupes: 0, empty: 0, neg: 0, formulas: 0, selfTx: 0 };
+      const sanitize = v => {
+        const s = String(v ?? '').replace(/^"|"$/g, '');
+        if (/^[=+\-@]/.test(s)) { audit.formulas++; return "'" + s; }
+        return s;
+      };
+
+      for (let i = 1; i < lines.length; i++) {
+        const c = splitLine(lines[i]);
+        if (c.length < 5) { audit.empty++; continue; }
+        const id = sanitize(c[idx('transaction_id') >= 0 ? idx('transaction_id') : 0]) || `T${String(i).padStart(6,'0')}`;
+        if (seen.has(id)) audit.dupes++;
+        seen.add(id);
+        const ts = sanitize(c[idx('timestamp') >= 0 ? idx('timestamp') : 1]);
+        const s = sanitize(c[idx('sender_account') >= 0 ? idx('sender_account') : 2]);
+        const r = sanitize(c[idx('receiver_account') >= 0 ? idx('receiver_account') : 3]);
+        const amt = Number(String(c[idx('amount') >= 0 ? idx('amount') : 4]).replace(/\s+/g, '').replace(',', '.')) || 0;
+        const ch = sanitize(c[idx('channel') >= 0 ? idx('channel') : 5] || 'mobile').toLowerCase();
+        const city = sanitize(c[idx('city') >= 0 ? idx('city') : 6] || 'Алматы');
+        const age = Number(c[idx('sender_account_age_days') >= 0 ? idx('sender_account_age_days') : 7]) || 0;
+        if (!ts || !s || !r) audit.empty++;
+        if (amt <= 0) audit.neg++;
+        if (s && s === r) audit.selfTx++;
+        rows.push({
+          transaction_id: id, timestamp: ts, sender_account: s, receiver_account: r,
+          amount: amt, channel: ch, city, sender_account_age_days: age,
+          _label: hasLabel ? (Number(c[lblIdx]) ? 1 : 0) : null
+        });
+      }
+      if (audit.dupes) audit.issues.push(`Дубликаты ID: ${audit.dupes}`);
+      if (audit.formulas) audit.issues.push(`Обезврежены формулы CSV (=,+,-,@): ${audit.formulas}`);
+      if (audit.neg) audit.issues.push(`Нулевые/отрицательные суммы: ${audit.neg}`);
+      if (audit.selfTx) audit.issues.push(`Переводы самому себе: ${audit.selfTx}`);
+      return { rows, audit, hasLabel };
+    }
+
+    /* =====================================================================
+       6. RISK SCORING ENGINE + ANTI-DISCRIMINATION CAP (<= 69) + CHAINS & HUBS
+       ===================================================================== */
+    function scoreAll() {
+      const rows = state.rawRows.map(r => ({ ...r, _ms: toMs(r.timestamp), rules: [], score: 0, capped: false }));
+      const byS = {}, byR = {}, outAdj = {}, accs = {};
+      const ensure = id => (accs[id] = accs[id] || {
+        id, maxScore: 0, sumIn: 0, sumOut: 0, inC: 0, outC: 0,
+        inS: new Set(), outR: new Set(), age: null, cities: new Set(), chs: new Set(),
+        inTimes: [], outTimes: []
+      });
+
+      rows.forEach(r => {
+        (byS[r.sender_account] = byS[r.sender_account] || []).push(r);
+        (byR[r.receiver_account] = byR[r.receiver_account] || []).push(r);
+        (outAdj[r.sender_account] = outAdj[r.sender_account] || []).push(r);
+        const sa = ensure(r.sender_account), ra = ensure(r.receiver_account);
+        sa.sumOut += r.amount; sa.outC++; sa.outR.add(r.receiver_account); sa.age = r.sender_account_age_days;
+        sa.cities.add(r.city); sa.chs.add(r.channel); sa.outTimes.push({ ms: r._ms, other: r.receiver_account });
+        ra.sumIn += r.amount; ra.inC++; ra.inS.add(r.sender_account);
+        ra.cities.add(r.city); ra.chs.add(r.channel); ra.inTimes.push({ ms: r._ms, other: r.sender_account });
+      });
+
+      Object.values(byS).forEach(arr => arr.sort((a, b) => a._ms - b._ms));
+      Object.values(byR).forEach(arr => arr.sort((a, b) => a._ms - b._ms));
+
+      // Average sender amount
+      const avgS = {};
+      Object.keys(byS).forEach(k => {
+        const arr = byS[k];
+        avgS[k] = arr.reduce((s, x) => s + x.amount, 0) / Math.max(1, arr.length);
+      });
+
+      // Detect chains & cycles (transit within 60 min, amount retention 70%..105%)
+      const chainEdges = new Set(), cycleEdges = new Set();
+      const chains = [];
+      const visitedChainTx = new Set();
+
+      rows.forEach(r => {
+        if (visitedChainTx.has(r.transaction_id)) return;
+        const seq = [r];
+        let cur = r;
+        const seenAcc = new Set([r.sender_account, r.receiver_account]);
+        let isCycle = false;
+
+        for (let step = 0; step < 7; step++) {
+          const nexts = (byS[cur.receiver_account] || []).filter(n =>
+            n._ms > cur._ms && (n._ms - cur._ms) <= 60 * 60000 &&
+            n.amount >= cur.amount * 0.70 && n.amount <= cur.amount * 1.05
+          );
+          if (!nexts.length) break;
+          const nxt = nexts[0];
+          seq.push(nxt);
+          if (seenAcc.has(nxt.receiver_account)) { isCycle = true; break; }
+          seenAcc.add(nxt.receiver_account);
+          cur = nxt;
+        }
+
+        if (seq.length >= 3) {
+          seq.forEach(x => {
+            visitedChainTx.add(x.transaction_id);
+            chainEdges.add(x.transaction_id);
+            if (isCycle) cycleEdges.add(x.transaction_id);
+          });
+          const last = seq[seq.length - 1];
+          const durMin = Math.max(1, Math.round((last._ms - seq[0]._ms) / 60000));
+          chains.push({
+            id: (isCycle ? 'CYCLE-' : 'CHAIN-') + (chains.length + 1),
+            type: isCycle ? 'cycle' : 'chain',
+            steps: seq,
+            durMin,
+            startAmt: seq[0].amount,
+            endAmt: last.amount,
+            hasAtmCashout: seq.some(x => x.channel === 'atm')
+          });
+        }
+      });
+
+      // Evaluate rules per transaction
+      const thresholds = [50000, 100000, 200000, 500000, 1000000];
+      rows.forEach(r => {
+        const sArr = byS[r.sender_account] || [];
+        const rIn = byR[r.sender_account] || [];
+
+        // 1. Transit (received similar amount <= 60 min earlier)
+        const quickIn = rIn.find(x => x._ms < r._ms && (r._ms - x._ms) <= 75 * 60000 && r.amount >= x.amount * 0.70 && r.amount <= x.amount * 1.05);
+        if (quickIn || chainEdges.has(r.transaction_id)) r.rules.push('transit');
+
+        // 2. Cycle
+        if (cycleEdges.has(r.transaction_id)) r.rules.push('cycle');
+
+        // 3. Impossible travel (different city for same sender within 40 min)
+        const prevS = sArr.find(x => x._ms < r._ms && (r._ms - x._ms) <= 40 * 60000 && x.city !== r.city);
+        const nextS = sArr.find(x => x._ms > r._ms && (x._ms - r._ms) <= 40 * 60000 && x.city !== r.city);
+        if (prevS || nextS) r.rules.push('travel');
+
+        // 4. Rapid burst (>= 4 outgoing txs within 10 min)
+        const nearBurst = sArr.filter(x => Math.abs(x._ms - r._ms) <= 10 * 60000);
+        if (nearBurst.length >= 4) r.rules.push('burst');
+
+        // 5. Amount spike (>= 4x sender's average & >= 150k)
+        if (sArr.length >= 4 && r.amount >= avgS[r.sender_account] * 4 && r.amount >= 150000) r.rules.push('spike');
+
+        // 6. Structuring just below round threshold
+        if (thresholds.some(t => r.amount >= t * 0.97 && r.amount < t)) r.rules.push('struct');
+
+        // 7. Night large transfer (00:00..05:59 & >= 45k)
+        const hr = new Date(r._ms).getHours();
+        if (hr >= 0 && hr <= 5 && r.amount >= 45000) r.rules.push('night');
+
+        // 8. Channel switch to ATM cash-out
+        if (r.channel === 'atm' && (quickIn || chainEdges.has(r.transaction_id) || r.amount >= 250000)) r.rules.push('cashout');
+
+        // 9. Static: new account age <= 14 days
+        if (r.sender_account_age_days > 0 && r.sender_account_age_days <= 14) r.rules.push('new_acc');
+
+        // 10. Static: ATM channel
+        if (r.channel === 'atm') r.rules.push('atm_ch');
+
+        // Sum weights + Hard Anti-Discrimination Cap (<= 69 if ONLY static rules triggered)
+        let sum = 0, hasBehavior = false;
+        r.rules.forEach(rid => {
+          sum += Number(state.weights[rid] || 0);
+          const def = DEFAULT_RULES.find(d => d.id === rid);
+          if (def && def.behavior) hasBehavior = true;
+        });
+        if (!hasBehavior && sum > 69) { sum = 69; r.capped = true; }
+        r.score = Math.min(100, Math.round(sum));
+
+        if (accs[r.sender_account].maxScore < r.score) accs[r.sender_account].maxScore = r.score;
+        if (accs[r.receiver_account].maxScore < r.score) accs[r.receiver_account].maxScore = r.score;
+      });
+
+      // Strict Hub detection (>= hubMin unique counterparties, OR >= 4 unique within 12h)
+      const hubs = [];
+      const minU = Number(state.hubMin) || 5;
+      Object.values(accs).forEach(a => {
+        const inU = a.inS.size, outU = a.outR.size;
+        const burst12 = arr => {
+          if (arr.length < 4) return 0;
+          const sorted = arr.slice().sort((x, y) => x.ms - y.ms);
+          let best = 0;
+          for (let i = 0; i < sorted.length; i++) {
+            const set = new Set();
+            for (let j = i; j < sorted.length && sorted[j].ms - sorted[i].ms <= 12 * 3600000; j++) set.add(sorted[j].other);
+            if (set.size > best) best = set.size;
+          }
+          return best;
+        };
+        const in12 = burst12(a.inTimes), out12 = burst12(a.outTimes);
+        if (inU >= minU || in12 >= Math.max(4, minU - 1)) {
+          hubs.push({ id: a.id, role: 'Входящий хаб (сбор)', unique: inU, sum: a.sumIn, in12, maxScore: a.maxScore });
+        }
+        if (outU >= minU || out12 >= Math.max(4, minU - 1)) {
+          hubs.push({ id: a.id, role: 'Исходящий хаб (распыление)', unique: outU, sum: a.sumOut, out12, maxScore: a.maxScore });
+        }
+      });
+      hubs.sort((a, b) => b.unique - a.unique || b.sum - a.sum);
+
+      state.scored = rows;
+      state.chains = chains;
+      state.hubs = hubs;
+      state.accounts = accs;
+    }
+
+    /* =====================================================================
+       7. TAMPER-EVIDENT SHA-256 VAULT & AUDIT LOG
+       ===================================================================== */
+    function initVault() {
+      const snap = JSON.stringify(state.rawRows.map(r => `${r.transaction_id}|${r.amount}|${r.sender_account}|${r.receiver_account}`));
+      const h = sha256(snap);
+      state.vault.frozenHash = h;
+      state.vault.tampered = false;
+      logEvent(`Загружен файл ${state.sourceName} (${state.rawRows.length} строк)`);
+    }
+
+    function logEvent(msg) {
+      const prev = state.vault.log.length ? state.vault.log[state.vault.log.length - 1].hash : '0000000000000000';
+      const ts = new Date().toLocaleTimeString('ru-RU');
+      const hash = sha256(prev + '|' + ts + '|' + msg);
+      state.vault.log.push(Object.freeze({ ts, msg, hash }));
+      document.getElementById('bdgAudit').textContent = state.vault.log.length;
+    }
+
+    function verifyVault() {
+      const snap = JSON.stringify(state.rawRows.map(r => `${r.transaction_id}|${r.amount}|${r.sender_account}|${r.receiver_account}`));
+      const cur = sha256(snap);
+      const ok = !state.vault.tampered && cur === state.vault.frozenHash;
+      const pill = document.getElementById('integrityPill');
+      if (pill) {
+        pill.textContent = ok ? `SHA-256: OK (${cur.slice(0, 10)}…)` : 'SHA-256: НАРУШЕНИЕ ЦЕЛОСТНОСТИ!';
+        pill.style.color = ok ? 'var(--ok)' : 'var(--danger)';
+      }
+      return { ok, cur };
+    }
+
+    /* =====================================================================
+       8. RENDERING ALL 8 TABS
+       ===================================================================== */
+    function renderAll() {
+      scoreAll();
+      const high = state.scored.filter(r => r.score >= state.threshold);
+      document.getElementById('bdgData').textContent = state.scored.length;
+      document.getElementById('bdgRisks').textContent = high.length;
+      document.getElementById('bdgGraph').textContent = state.chains.length;
+      document.getElementById('bdgLinks').textContent = state.chains.length + state.hubs.length;
+      document.getElementById('bdgCrypto').textContent = state.cryptoMatches.length;
+      document.getElementById('expThrNum').textContent = state.threshold;
+
+      renderDataTab(high);
+      renderRisksTab();
+      renderGraphControls();
+      renderGraph();
+      renderLinksTab();
+      renderCryptoTab();
+      renderCalibTab();
+      renderAuditTab();
+      updateAiContext();
+    }
+
+    function renderDataTab(high) {
+      // Express Scanner Gauge
+      const total = Math.max(1, state.scored.length);
+      const ratio = high.length / total;
+      const idxScore = Math.min(100, Math.round(ratio * 420 + state.chains.length * 8 + state.hubs.length * 4));
+      const color = idxScore >= 65 ? 'var(--danger)' : idxScore >= 35 ? 'var(--warn)' : 'var(--ok)';
+      const r = 42, circ = 2 * Math.PI * r, dash = circ * (idxScore / 100);
+      document.getElementById('scannerGauge').innerHTML = `
+        <svg viewBox="0 0 104 104" width="104" height="104">
+          <circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--border)" stroke-width="9"/>
+          <circle cx="52" cy="52" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"
+            stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 52 52)"/>
+          <text x="52" y="50" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="800">${idxScore}</text>
+          <text x="52" y="66" text-anchor="middle" fill="var(--text-3)" font-size="10">из 100</text>
+        </svg>`;
+      const lvl = document.getElementById('scannerLevelPill');
+      lvl.textContent = idxScore >= 65 ? 'Высокое внимание' : idxScore >= 35 ? 'Среднее внимание' : 'Спокойный фон';
+      lvl.className = 'pill ' + (idxScore >= 65 ? 'pill-high' : idxScore >= 35 ? 'pill-med' : 'pill-low');
+      document.getElementById('scannerSummaryText').textContent =
+        `Найдено ${high.length} операций с риском ≥ ${state.threshold}, ${state.chains.length} цепочек/циклов и ${state.hubs.length} хабов.`;
+
+      const top3 = state.scored.slice().sort((a, b) => b.score - a.score || b.amount - a.amount).slice(0, 3);
+      document.getElementById('scannerTop3').innerHTML = top3.map(t => `
+        <button type="button" class="btn btn-xs" style="justify-content:space-between;width:100%" data-open-tx="${esc(t.transaction_id)}">
+          <span class="mono">${esc(t.transaction_id)} · ${esc(t.sender_account)} → ${esc(t.receiver_account)}</span>
+          <span class="pill pill-high">${t.score}</span>
+        </button>`).join('');
+
+      // CSV Audit
+      const aud = state.auditInfo;
+      document.getElementById('csvAuditBox').innerHTML = aud.issues.length
+        ? `<span class="pill pill-med">Проверка CSV:</span> ${aud.issues.map(esc).join(' · ')}`
+        : `<span class="pill pill-low">Проверка CSV: OK</span> Пропусков, дубликатов и формульных инъекций не обнаружено.`;
+
+      // KPIs
+      const sumAll = state.scored.reduce((s, x) => s + x.amount, 0);
+      const uniqueAccs = Object.keys(state.accounts).length;
+      document.getElementById('dataKpis').innerHTML = [
+        ['Операций', fmtNum(state.scored.length), state.sourceName],
+        ['Общий оборот', fmtNum(sumAll) + ' ₸', 'Сумма всех строк'],
+        ['Уникальных счетов', fmtNum(uniqueAccs), 'Отправители + получатели'],
+        [`Риск ≥ ${state.threshold}`, fmtNum(high.length), `${((high.length/total)*100).toFixed(1)}% от файла`],
+        ['Цепочки / Хабы', `${state.chains.length} / ${state.hubs.length}`, `Порог хаба ≥ ${state.hubMin} контр.`]
+      ].map(([l, v, h]) => `<div class="kpi"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div><div class="kpi-hint">${h}</div></div>`).join('');
+
+      // Filtered Data Table
+      const q = document.getElementById('searchData').value.trim().toLowerCase();
+      const city = document.getElementById('cityData').value.trim().toLowerCase();
+      const ch = document.getElementById('channelData').value;
+      const filtered = state.scored.filter(r => {
+        if (q && !(r.transaction_id.toLowerCase().includes(q) || r.sender_account.toLowerCase().includes(q) || r.receiver_account.toLowerCase().includes(q))) return false;
+        if (city && !r.city.toLowerCase().includes(city)) return false;
+        if (ch && r.channel !== ch) return false;
+        return true;
+      });
+      const perPage = 25, maxP = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (state.dataPage > maxP) state.dataPage = maxP;
+      const slice = filtered.slice((state.dataPage - 1) * perPage, state.dataPage * perPage);
+      document.getElementById('dataPageInfo').textContent = `Показано ${slice.length} из ${filtered.length} · Страница ${state.dataPage} / ${maxP}`;
+      document.getElementById('dataTbody').innerHTML = slice.map(r => {
+        const st = STATUS_LABELS[state.statuses[r.transaction_id] || 'new'];
+        const pCls = r.score >= state.threshold ? 'pill-high' : r.score >= 45 ? 'pill-med' : 'pill-low';
+        return `<tr>
+          <td><button type="button" class="link-btn" data-open-tx="${esc(r.transaction_id)}">${esc(r.transaction_id)}</button></td>
+          <td class="mono">${esc(r.timestamp)}</td>
+          <td><button type="button" class="link-btn" data-open-acc="${esc(r.sender_account)}">${esc(r.sender_account)}</button></td>
+          <td><button type="button" class="link-btn" data-open-acc="${esc(r.receiver_account)}">${esc(r.receiver_account)}</button></td>
+          <td class="mono">${fmtNum(r.amount)} ₸</td>
+          <td>${esc(r.channel)}</td>
+          <td>${esc(r.city)}</td>
+          <td>${esc(fmtAgeDays(r.sender_account_age_days))}</td>
+          <td><span class="pill ${pCls}">${r.score}</span></td>
+          <td><span class="pill ${st.cls}">${st.label}</span></td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="10" style="text-align:center;color:var(--text-3)">Нет операций по заданному фильтру</td></tr>`;
+    }
+
+    function renderRisksTab() {
+      // Chart 1: Score buckets
+      const buckets = [0, 0, 0, 0, 0];
+      state.scored.forEach(r => { buckets[Math.min(4, Math.floor(r.score / 20))]++; });
+      const bLbl = ['0–19','20–39','40–59','60–79','80–100'];
+      const bMax = Math.max(1, ...buckets);
+      document.getElementById('chartDist').innerHTML = `<svg viewBox="0 0 320 130" width="100%">${buckets.map((v, i) => {
+        const h = Math.max(4, Math.round((v / bMax) * 86));
+        const col = i >= 4 ? 'var(--danger)' : i === 3 ? 'var(--warn)' : 'var(--accent)';
+        return `<rect x="${16 + i*60}" y="${102 - h}" width="40" height="${h}" rx="5" fill="${col}"/>
+          <text x="${36 + i*60}" y="${96 - h}" text-anchor="middle" fill="var(--text-2)" font-size="10">${v}</text>
+          <text x="${36 + i*60}" y="120" text-anchor="middle" fill="var(--text-3)" font-size="10">${bLbl[i]}</text>`;
+      }).join('')}</svg>`;
+
+      // Chart 2: Top rules triggered
+      const rCounts = {};
+      state.scored.forEach(r => r.rules.forEach(rid => { rCounts[rid] = (rCounts[rid] || 0) + 1; }));
+      const topR = DEFAULT_RULES.map(d => ({ ...d, c: rCounts[d.id] || 0 })).sort((a, b) => b.c - a.c).slice(0, 5);
+      const rMax = Math.max(1, ...topR.map(x => x.c));
+      document.getElementById('chartRules').innerHTML = `<svg viewBox="0 0 320 130" width="100%">${topR.map((x, i) => {
+        const w = Math.max(6, Math.round((x.c / rMax) * 145));
+        const y = 10 + i * 24;
+        return `<text x="4" y="${y + 12}" fill="var(--text-2)" font-size="10">${esc(x.name.slice(0, 22))}</text>
+          <rect x="148" y="${y + 2}" width="${w}" height="13" rx="4" fill="var(--purple)"/>
+          <text x="${153 + w}" y="${y + 12}" fill="var(--text)" font-size="10" font-weight="700">${x.c}</text>`;
+      }).join('')}</svg>`;
+
+      // Chart 3: Hourly activity
+      const hrs = new Array(24).fill(0);
+      state.scored.forEach(r => { const h = new Date(r._ms).getHours(); if (h >= 0 && h < 24) hrs[h]++; });
+      const hMax = Math.max(1, ...hrs);
+      document.getElementById('chartHours').innerHTML = `<svg viewBox="0 0 320 130" width="100%">${hrs.map((v, i) => {
+        const h = Math.max(3, Math.round((v / hMax) * 88));
+        const col = i <= 5 ? 'var(--warn)' : 'var(--accent)';
+        return `<rect x="${10 + i*12.6}" y="${102 - h}" width="9" height="${h}" rx="2" fill="${col}"/>
+          ${i % 4 === 0 ? `<text x="${14 + i*12.6}" y="120" text-anchor="middle" fill="var(--text-3)" font-size="9">${String(i).padStart(2,'0')}</text>` : ''}`;
+      }).join('')}</svg>`;
+
+      // Filtered Risk Cards
+      const q = document.getElementById('searchRisk').value.trim().toLowerCase();
+      const city = document.getElementById('cityRisk').value.trim().toLowerCase();
+      const minS = Number(document.getElementById('minScoreRisk').value) || 0;
+      const stF = document.getElementById('statusFilterRisk').value;
+      const list = state.scored.filter(r => {
+        if (r.score < minS) return false;
+        if (q && !(r.transaction_id.toLowerCase().includes(q) || r.sender_account.toLowerCase().includes(q) || r.receiver_account.toLowerCase().includes(q))) return false;
+        if (city && !r.city.toLowerCase().includes(city)) return false;
+        if (stF && (state.statuses[r.transaction_id] || 'new') !== stF) return false;
+        return true;
+      }).sort((a, b) => b.score - a.score || b.amount - a.amount);
+
+      document.getElementById('riskCountPill').textContent = list.length;
+      const slice = list.slice(0, state.riskLimit);
+      document.getElementById('riskList').innerHTML = slice.map(r => {
+        const stKey = state.statuses[r.transaction_id] || 'new';
+        const pCls = r.score >= state.threshold ? 'pill-high' : r.score >= 45 ? 'pill-med' : 'pill-low';
+        const chips = r.rules.map(rid => {
+          const d = DEFAULT_RULES.find(x => x.id === rid);
+          return `<span class="pill ${d?.behavior ? 'pill-med' : 'pill-info'}">${esc(d?.name || rid)} (+${state.weights[rid]})</span>`;
+        }).join('');
+        return `<div class="risk-item">
+          <div class="risk-top">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="pill ${pCls}">Риск ${r.score}</span>
+              <button type="button" class="link-btn" data-open-tx="${esc(r.transaction_id)}">${esc(r.transaction_id)}</button>
+              <span class="mono">${esc(r.sender_account)} → ${esc(r.receiver_account)}</span>
+              <strong>${fmtNum(r.amount)} ₸</strong>
+              <span style="font-size:11.5px;color:var(--text-3)">${esc(r.city)} · ${esc(r.channel)} · возраст: ${esc(fmtAgeDays(r.sender_account_age_days))}</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <select class="select" style="min-height:30px;padding:3px 7px;font-size:11.5px" data-set-status="${esc(r.transaction_id)}">
+                ${Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}" ${stKey===k?'selected':''}>${v.label}</option>`).join('')}
+              </select>
+              <button type="button" class="btn btn-xs" data-open-acc="${esc(r.sender_account)}">Досье</button>
+            </div>
+          </div>
+          <div class="rule-chips">${chips || '<span class="pill pill-low">Без сработавших правил</span>'}${r.capped ? '<span class="pill pill-purple">Этический кап ≤ 69</span>' : ''}</div>
+        </div>`;
+      }).join('') || `<div style="padding:18px;text-align:center;color:var(--text-3)">Нет операций по выбранным фильтрам.</div>`;
+
+      const moreBtn = document.getElementById('btnMoreRisks');
+      moreBtn.style.display = list.length > state.riskLimit ? 'inline-flex' : 'none';
+    }
+
+    function renderGraphControls() {
+      const sel = document.getElementById('graphSelect');
+      const prev = sel.value;
+      const opts = [];
+      state.chains.forEach((c, idx) => opts.push(`<option value="chain:${idx}">${c.id} (${c.steps.length} шагов · ${c.durMin} мин${c.hasAtmCashout ? ' · ATM' : ''})</option>`));
+      state.hubs.slice(0, 10).forEach(h => opts.push(`<option value="acc:${esc(h.id)}">Хаб ${esc(h.id)} (${h.unique} контр.)</option>`));
+      if (!opts.length) opts.push('<option value="">Нет цепочек</option>');
+      sel.innerHTML = opts.join('');
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function renderGraph() {
+      const box = document.getElementById('graphContainer');
+      const val = document.getElementById('graphSelect').value;
+      const pill = document.getElementById('graphInfoPill');
+
+      if (state.gMode === 'chain') {
+        const idx = val.startsWith('chain:') ? Number(val.split(':')[1]) : 0;
+        const ch = state.chains[idx];
+        if (!ch) { box.innerHTML = '<div style="padding:20px;color:var(--text-3)">Цепочки не найдены.</div>'; return; }
+        const nodes = [ch.steps[0].sender_account, ...ch.steps.map(s => s.receiver_account)];
+        const showSteps = state.cinemaTimer ? Math.max(1, state.cinemaStep) : ch.steps.length;
+        const W = Math.max(660, nodes.length * 165), H = 220;
+        pill.textContent = `${ch.id} · ${ch.durMin} мин · ${fmtNum(ch.startAmt)} → ${fmtNum(ch.endAmt)} ₸`;
+
+        let edgesSvg = '', nodesSvg = '';
+        for (let i = 0; i < ch.steps.length; i++) {
+          const st = ch.steps[i], x1 = 75 + i * 160, x2 = 75 + (i + 1) * 160;
+          const op = i < showSteps ? 1 : 0.18;
+          const isAtm = st.channel === 'atm';
+          edgesSvg += `<g opacity="${op}">
+            <line x1="${x1+46}" y1="108" x2="${x2-52}" y2="108" stroke="${isAtm ? 'var(--danger)' : 'var(--accent)'}" stroke-width="3" marker-end="url(#arr)"/>
+            <text x="${(x1+x2)/2}" y="94" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">${fmtNum(st.amount)} ₸</text>
+            <text x="${(x1+x2)/2}" y="128" text-anchor="middle" fill="${isAtm ? 'var(--danger)' : 'var(--text-3)'}" font-size="10">${esc(st.channel.toUpperCase())}${isAtm ? ' · Снятие' : ''} · ${esc(st.city)}</text>
+          </g>`;
+        }
+        nodes.forEach((acc, i) => {
+          const x = 75 + i * 160;
+          const isLastAtm = i === nodes.length - 1 && ch.hasAtmCashout;
+          nodesSvg += `<g style="cursor:pointer" data-open-acc="${esc(acc)}">
+            <rect x="${x-46}" y="82" width="92" height="52" rx="10" fill="var(--card-2)" stroke="${isLastAtm ? 'var(--danger)' : 'var(--border-hi)'}" stroke-width="2"/>
+            <text x="${x}" y="106" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700" font-family="monospace">${esc(acc)}</text>
+            <text x="${x}" y="123" text-anchor="middle" fill="${isLastAtm ? 'var(--danger)' : 'var(--text-3)'}" font-size="9.5">${isLastAtm ? 'Точка ATM' : 'Шаг ' + i}</text>
+          </g>`;
+        });
+
+        box.innerHTML = `<svg id="activeGraphSvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/></marker></defs>
+          ${edgesSvg}${nodesSvg}
+        </svg>`;
+      } else if (state.gMode === 'net') {
+        const focus = val.startsWith('acc:') ? val.slice(4) : (state.hubs[0]?.id || state.scored[0]?.sender_account);
+        const rel = state.scored.filter(r => r.sender_account === focus || r.receiver_account === focus).slice(0, 14);
+        const peers = [...new Set(rel.map(r => r.sender_account === focus ? r.receiver_account : r.sender_account))];
+        pill.textContent = `Сеть узла ${focus} · связей: ${peers.length}`;
+        const cx = 340, cy = 150, R = 112;
+        let svg = `<circle cx="${cx}" cy="${cy}" r="34" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="2.5" style="cursor:pointer" data-open-acc="${esc(focus)}"/>
+          <text x="${cx}" y="${cy+4}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="800" font-family="monospace">${esc(focus)}</text>`;
+        peers.forEach((p, i) => {
+          const ang = (2 * Math.PI * i) / Math.max(1, peers.length);
+          const x = cx + Math.cos(ang) * R, y = cy + Math.sin(ang) * R;
+          svg = `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--border-hi)" stroke-width="1.6"/>` + svg +
+            `<g style="cursor:pointer" data-open-acc="${esc(p)}"><rect x="${x-36}" y="${y-14}" width="72" height="28" rx="7" fill="var(--card-2)" stroke="var(--border)"/><text x="${x}" y="${y+4}" text-anchor="middle" fill="var(--text)" font-size="10" font-family="monospace">${esc(p)}</text></g>`;
+        });
+        box.innerHTML = `<svg id="activeGraphSvg" viewBox="0 0 680 300" width="100%">${svg}</svg>`;
+      } else {
+        // Connected components summary
+        const groups = state.chains.map(c => ({ title: c.id, accs: [...new Set(c.steps.flatMap(s => [s.sender_account, s.receiver_account]))], amt: c.startAmt }));
+        pill.textContent = `Выделено групп (сообществ): ${groups.length}`;
+        const W = Math.max(660, groups.length * 185);
+        box.innerHTML = `<svg id="activeGraphSvg" viewBox="0 0 ${W} 210" width="${W}" height="210">${groups.map((g, i) => {
+          const x = 18 + i * 175;
+          return `<rect x="${x}" y="18" width="160" height="170" rx="12" fill="var(--card-2)" stroke="var(--purple)" stroke-width="1.5"/>
+            <text x="${x+12}" y="40" fill="var(--purple)" font-size="12" font-weight="800">${esc(g.title)}</text>
+            <text x="${x+12}" y="58" fill="var(--text-3)" font-size="10.5">${g.accs.length} счетов · ${fmtNum(g.amt)} ₸</text>
+            ${g.accs.slice(0, 5).map((a, j) => `<text x="${x+12}" y="${82 + j*18}" fill="var(--text)" font-size="10.5" font-family="monospace" style="cursor:pointer" data-open-acc="${esc(a)}">• ${esc(a)}</text>`).join('')}`;
+        }).join('')}</svg>`;
+      }
+    }
+
+    function renderLinksTab() {
+      document.getElementById('chainsCountPill').textContent = state.chains.length;
+      document.getElementById('chainsList').innerHTML = state.chains.map((c, idx) => `
+        <div class="risk-item">
+          <div class="risk-top">
+            <strong>${esc(c.id)} · ${c.type === 'cycle' ? 'Цикл (по кругу)' : 'Транзитная цепочка'}</strong>
+            <div style="display:flex;gap:6px">
+              ${c.hasAtmCashout ? '<span class="pill pill-high">ATM · Снятие наличных</span>' : '<span class="pill pill-info">Конец в файле (без ATM)</span>'}
+              <button type="button" class="btn btn-xs btn-primary" data-show-chain="${idx}">На графе</button>
+            </div>
+          </div>
+          <div class="mono" style="font-size:11.5px;color:var(--text-2)">
+            ${esc(c.steps[0].sender_account)} → ${c.steps.map(s => esc(s.receiver_account)).join(' → ')}
+          </div>
+          <div style="font-size:12px;color:var(--text-3)">
+            Шагов: ${c.steps.length} · Время: ${c.durMin} мин · Сумма: ${fmtNum(c.startAmt)} → ${fmtNum(c.endAmt)} ₸
+          </div>
+        </div>`).join('') || '<div style="color:var(--text-3)">Цепочки не обнаружены.</div>';
+
+      document.getElementById('hubsList').innerHTML = state.hubs.map(h => `
+        <div class="risk-item">
+          <div class="risk-top">
+            <div>
+              <button type="button" class="link-btn" data-open-acc="${esc(h.id)}">${esc(h.id)}</button>
+              <span class="pill pill-med" style="margin-left:6px">${esc(h.role)}</span>
+            </div>
+            <button type="button" class="btn btn-xs" data-show-hub="${esc(h.id)}">Сеть</button>
+          </div>
+          <div style="font-size:12px;color:var(--text-2)">
+            Уникальных контрагентов: <strong>${h.unique}</strong> · Оборот: <strong>${fmtNum(h.sum)} ₸</strong> · Макс. риск: <strong>${h.maxScore}</strong>
+          </div>
+        </div>`).join('') || `<div style="color:var(--text-3)">При пороге ≥ ${state.hubMin} уникальных контрагентов хабов нет.</div>`;
+    }
+
+    function buildDemoCrypto() {
+      const high = state.scored.filter(r => r.score >= 55).slice(0, 12);
+      const out = [];
+      high.forEach((r, i) => {
+        out.push({
+          wallet_address: '0x' + sha256(r.receiver_account + i).slice(0, 14),
+          linked_hint_city: r.city,
+          amount_kzt_equiv: Math.round(r.amount * (0.97 + (i % 4) * 0.01)),
+          timestamp: new Date(r._ms + (12 + i * 3) * 60000).toISOString().replace('T', ' ').slice(0, 19),
+          direction: 'OUT',
+          _ms: r._ms + (12 + i * 3) * 60000
+        });
+      });
+      while (out.length < 25) {
+        const i = out.length;
+        out.push({
+          wallet_address: '0x' + sha256('bg' + i).slice(0, 14),
+          linked_hint_city: KZ_CITIES[i % KZ_CITIES.length].name,
+          amount_kzt_equiv: 45000 + i * 19000,
+          timestamp: '2026-11-15 12:00:00',
+          direction: 'IN',
+          _ms: Date.parse('2026-11-15T12:00:00')
+        });
+      }
+      return out;
+    }
+
+    function matchCrypto() {
+      const matches = [];
+      state.cryptoRows.forEach(c => {
+        const hit = state.scored.find(r =>
+          r.city === c.linked_hint_city &&
+          Math.abs(r._ms - c._ms) <= 120 * 60000 &&
+          Math.abs(r.amount - c.amount_kzt_equiv) / Math.max(1, r.amount) <= 0.08
+        );
+        if (hit) matches.push({ fiat: hit, crypto: c, deltaMin: Math.round(Math.abs(c._ms - hit._ms) / 60000) });
+      });
+      state.cryptoMatches = matches;
+    }
+
+    function renderCryptoTab() {
+      document.getElementById('cryptoSummary').textContent = state.cryptoRows.length
+        ? `Загружено крипто-операций: ${state.cryptoRows.length}. Сопоставлено с фиатными переводами (город + сумма ±8% + окно ≤ 2 ч): ${state.cryptoMatches.length}.`
+        : 'Крипто-файл пока не загружен. Нажмите «Демо крипто (25 записей)» или загрузите свой CSV.';
+      document.getElementById('cryptoTbody').innerHTML = state.cryptoMatches.map(m => `<tr>
+        <td><button type="button" class="link-btn" data-open-tx="${esc(m.fiat.transaction_id)}">${esc(m.fiat.transaction_id)}</button></td>
+        <td><button type="button" class="link-btn" data-open-acc="${esc(m.fiat.receiver_account)}">${esc(m.fiat.receiver_account)}</button></td>
+        <td>${esc(m.fiat.city)}</td>
+        <td class="mono">${fmtNum(m.fiat.amount)} ₸</td>
+        <td class="mono">${esc(m.crypto.wallet_address)}</td>
+        <td class="mono">${fmtNum(m.crypto.amount_kzt_equiv)} ₸</td>
+        <td>${m.deltaMin} мин</td>
+        <td><span class="pill pill-high">Высокое</span></td>
+      </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--text-3)">Нет сопоставлений</td></tr>';
+    }
+
+    function renderCalibTab() {
+      document.getElementById('thrSlider').value = state.threshold;
+      document.getElementById('thrValLabel').textContent = state.threshold;
+      document.getElementById('weightsList').innerHTML = DEFAULT_RULES.map(r => `
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="flex:1;font-size:12px">${esc(r.name)} ${r.behavior ? '' : '<span class="pill pill-purple">статика</span>'}</div>
+          <input type="range" min="0" max="50" value="${state.weights[r.id]}" data-rule-w="${r.id}" style="width:120px" />
+          <span class="mono" style="width:28px;text-align:right;font-weight:700">${state.weights[r.id]}</span>
+        </div>`).join('');
+
+      const box = document.getElementById('metricsBox');
+      if (!state.hasLabel) {
+        box.innerHTML = `<div class="kpi"><div class="kpi-label">Разметка отсутствует</div><div class="kpi-hint">В загруженном CSV нет колонки <span class="mono">is_suspicious</span> / <span class="mono">label</span>, поэтому точные TP/FP/FN/TN не выдумываются. Текущий порог ${state.threshold} выделяет ${state.scored.filter(r => r.score >= state.threshold).length} операций.</div></div>`;
+        return;
+      }
+      let tp = 0, fp = 0, fn = 0, tn = 0;
+      state.scored.forEach(r => {
+        const pred = r.score >= state.threshold ? 1 : 0;
+        const actual = r._label ? 1 : 0;
+        if (pred && actual) tp++; else if (pred && !actual) fp++; else if (!pred && actual) fn++; else tn++;
+      });
+      const prec = tp + fp ? (tp / (tp + fp)) * 100 : 0;
+      const rec = tp + fn ? (tp / (tp + fn)) * 100 : 0;
+      const f1 = prec + rec ? (2 * prec * rec) / (prec + rec) : 0;
+      box.innerHTML = `
+        <div class="grid-3" style="margin-bottom:10px">
+          <div class="kpi"><div class="kpi-label">Precision (Точность)</div><div class="kpi-val">${prec.toFixed(1)}%</div></div>
+          <div class="kpi"><div class="kpi-label">Recall (Полнота)</div><div class="kpi-val">${rec.toFixed(1)}%</div></div>
+          <div class="kpi"><div class="kpi-label">F1-мера</div><div class="kpi-val">${f1.toFixed(1)}%</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="kpi"><div class="kpi-label">TP (Верно нашли)</div><div class="kpi-val" style="color:var(--ok)">${tp}</div></div>
+          <div class="kpi"><div class="kpi-label">FP (Лишние тревоги)</div><div class="kpi-val" style="color:var(--warn)">${fp}</div></div>
+          <div class="kpi"><div class="kpi-label">FN (Пропустили)</div><div class="kpi-val" style="color:var(--danger)">${fn}</div></div>
+          <div class="kpi"><div class="kpi-label">TN (Верно пропустили норму)</div><div class="kpi-val">${tn}</div></div>
+        </div>`;
+    }
+
+    function renderAuditTab() {
+      const v = verifyVault();
+      document.getElementById('vaultBox').innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">Статус целостности исходного снимка</div>
+          <div class="kpi-val" style="color:${v.ok ? 'var(--ok)' : 'var(--danger)'}">${v.ok ? 'ЦЕЛОСТНОСТЬ ПОДТВЕРЖДЕНА' : 'ОБНАРУЖЕНА ПОДМЕНА ДАННЫХ'}</div>
+        </div>
+        <div class="mono" style="font-size:11px;word-break:break-all;color:var(--text-2)">Эталон SHA-256: ${esc(state.vault.frozenHash)}</div>
+        <div class="mono" style="font-size:11px;word-break:break-all;color:var(--text-2)">Текущий SHA-256: ${esc(v.cur)}</div>`;
+      document.getElementById('auditCountPill').textContent = state.vault.log.length;
+      document.getElementById('auditTbody').innerHTML = state.vault.log.slice().reverse().map(l => `<tr>
+        <td class="mono">${esc(l.ts)}</td>
+        <td>${esc(l.msg)}</td>
+        <td class="mono" style="color:var(--text-3)">${esc(l.hash.slice(0, 16))}…</td>
+      </tr>`).join('');
+    }
+
+    /* =====================================================================
+       9. MODALS (TRANSACTION CARD, ACCOUNT DOSSIER, HELP & CONFUSION MATRIX)
+       ===================================================================== */
+    function openModal(title, html) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+    function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+
+    function openTxModal(txId) {
+      const r = state.scored.find(x => x.transaction_id === txId);
+      if (!r) return;
+      const rulesHtml = r.rules.map(rid => {
+        const d = DEFAULT_RULES.find(x => x.id === rid);
+        return `<li><strong>${esc(d?.name || rid)}</strong> (+${state.weights[rid]} б.)</li>`;
+      }).join('') || '<li>Поведенческих аномалий не выявлено.</li>';
+      openModal(`Операция ${r.transaction_id}`, `
+        <div class="grid-2" style="margin-bottom:10px">
+          <div class="kpi"><div class="kpi-label">Маршрут</div><div class="mono" style="font-weight:700">${esc(r.sender_account)} → ${esc(r.receiver_account)}</div></div>
+          <div class="kpi"><div class="kpi-label">Сумма и риск</div><div class="kpi-val">${fmtNum(r.amount)} ₸ · <span style="color:var(--danger)">${r.score}</span></div></div>
+        </div>
+        <p><strong>Дата:</strong> ${esc(r.timestamp)} · <strong>Город:</strong> ${esc(r.city)} · <strong>Канал:</strong> ${esc(r.channel)} · <strong>Возраст счёта:</strong> ${esc(fmtAgeDays(r.sender_account_age_days))}</p>
+        <p style="margin-bottom:4px"><strong>Сработавшие правила:</strong></p>
+        <ul style="margin-top:0">${rulesHtml}</ul>
+        ${r.capped ? '<p style="color:var(--purple)">Сработало этическое ограничение: только статические признаки → балл ограничен ≤ 69.</p>' : ''}
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button type="button" class="btn btn-primary btn-xs" data-open-acc="${esc(r.sender_account)}">Досье отправителя</button>
+          <button type="button" class="btn btn-xs" data-open-acc="${esc(r.receiver_account)}">Досье получателя</button>
+        </div>`);
+    }
+
+    function openAccModal(accId) {
+      const a = state.accounts[accId];
+      if (!a) return;
+      state.selectedAcc = accId;
+      const txs = state.scored.filter(r => r.sender_account === accId || r.receiver_account === accId).slice(0, 12);
+      openModal(`Досье счёта ${accId}`, `
+        <div class="grid-3" style="margin-bottom:10px">
+          <div class="kpi"><div class="kpi-label">Входящих</div><div class="kpi-val">${fmtNum(a.sumIn)} ₸</div><div class="kpi-hint">${a.inC} опер. / ${a.inS.size} отпр.</div></div>
+          <div class="kpi"><div class="kpi-label">Исходящих</div><div class="kpi-val">${fmtNum(a.sumOut)} ₸</div><div class="kpi-hint">${a.outC} опер. / ${a.outR.size} пол.</div></div>
+          <div class="kpi"><div class="kpi-label">Возраст / Макс. риск</div><div class="kpi-val">${a.maxScore}</div><div class="kpi-hint">${a.age != null ? fmtAgeDays(a.age) : 'н/д'}</div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <button type="button" class="btn btn-xs btn-primary" id="btnDosPrint">Печать / PDF</button>
+          <button type="button" class="btn btn-xs" id="btnDosCsv">Выгрузить CSV счёта</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Время</th><th>Маршрут</th><th>Сумма</th><th>Риск</th></tr></thead><tbody>
+          ${txs.map(t => `<tr><td class="mono">${esc(t.transaction_id)}</td><td class="mono">${esc(t.timestamp)}</td><td class="mono">${esc(t.sender_account)}→${esc(t.receiver_account)}</td><td class="mono">${fmtNum(t.amount)} ₸</td><td>${t.score}</td></tr>`).join('')}
+        </tbody></table></div>`);
+    }
+
+    const HELP_TEXTS = {
+      csv: 'Поддерживается стандартный CSV в UTF-8 с запятой или точкой с запятой. Все потенциально опасные формулы Excel (=, +, -, @) автоматически обезвреживаются.',
+      scanner: 'Индекс внимания (0–100) показывает долю высокорисковых операций, цепочек и хабов в файле, чтобы аналитик сразу видел приоритетные кейсы.',
+      age: 'Возраст счёта отправителя в днях на момент совершения операции (поле sender_account_age_days).',
+      score: 'Итоговый балл от 0 до 100 складывается из весов сработавших правил. Если сработали только статические признаки (новый счёт или ATM), балл жёстко ограничен ≤ 69.',
+      graph: 'Три режима: «Цепочка дропов» (пошаговый путь денег слева направо с кинорежимом), «Сеть 1–2 шага» (окружение узла) и «Сообщества» (связанные группы).',
+      chains: 'Система ищет быстрый транзит (до 60 минут при сохранении 70–105% суммы) длиной от 3 шагов и замкнутые циклы A→B→C→A.',
+      hubs: 'Хабом считается счёт, собравший переводы от множества разных отправителей или распыливший деньги на множество получателей (по умолчанию ≥ 5 уникальных контрагентов).',
+      crypto: 'Сопоставляет фиатные переводы с крипто-операциями по городу, окну времени ≤ 2 часов и совпадению суммы в пределах ±8%.',
+      sha: 'При загрузке файла считается криптографический отпечаток SHA-256. Любое изменение данных сразу меняет хэш и подсвечивается красным.'
+    };
+
+    /* =====================================================================
+       10. SCREEN-AWARE AI ASSISTANT (GEMINI API + MULTILINGUAL LOCAL ENGINE)
+       ===================================================================== */
+    function getScreenSnapshot() {
+      const high = state.scored.filter(r => r.score >= state.threshold);
+      const top3 = high.slice().sort((a, b) => b.score - a.score).slice(0, 3);
+      return {
+        activeTab: state.tab,
+        lang: state.lang,
+        file: state.sourceName,
+        totalOps: state.scored.length,
+        highRiskOps: high.length,
+        threshold: state.threshold,
+        chainsCount: state.chains.length,
+        hubsCount: state.hubs.length,
+        cryptoMatches: state.cryptoMatches.length,
+        integrityOk: verifyVault().ok,
+        top3: top3.map(t => ({
+          id: t.transaction_id, sender: t.sender_account, receiver: t.receiver_account,
+          amount: t.amount, score: t.score, city: t.city, channel: t.channel,
+          ageDays: t.sender_account_age_days, rules: t.rules
+        })),
+        chains: state.chains.slice(0, 4).map(c => ({
+          id: c.id, type: c.type, steps: c.steps.length, durMin: c.durMin,
+          startAmt: c.startAmt, endAmt: c.endAmt, atm: c.hasAtmCashout,
+          path: [c.steps[0].sender_account, ...c.steps.map(s => s.receiver_account)].join(' -> ')
+        })),
+        hubs: state.hubs.slice(0, 5)
+      };
+    }
+
+    function updateAiContext() {
+      const tabNames = {
+        data: '1. Данные', risks: '2. Риски', graph: '3. Граф', links: '4. Связи и цепочки',
+        crypto: '5. Крипто-мост', calib: '6. Калибровка правил', audit: '7. Защита и аудит', export: '8. Экспорт'
+      };
+      const el = document.getElementById('aiCtxLabel');
+      if (el) el.textContent = `Экран: ${tabNames[state.tab] || state.tab} · ${state.scored.length} опер.`;
+      const key = safeStore.get('trace_gemini_key', '');
+      const pill = document.getElementById('aiModePill');
+      if (pill) pill.textContent = key ? 'Gemini API активен' : 'Умный локальный режим';
+    }
+
+    function localAiAnswer(question) {
+      const q = String(question || '').trim().toLowerCase();
+      const s = getScreenSnapshot();
+      if (!s.totalOps) return 'Файл пока не загружен. Загрузите CSV на вкладке «1. Данные» или нажмите «Демо-набор (1 000 опер.)», и я разберу операции.';
+
+      // 1. Specific transaction ID (T000...)
+      const txM = q.match(/t\d{4,7}/i);
+      if (txM) {
+        const r = state.scored.find(x => x.transaction_id.toLowerCase() === txM[0].toLowerCase());
+        if (!r) return `Операция ${txM[0].toUpperCase()} не найдена в текущем файле (${s.file}).`;
+        const ruleNames = r.rules.map(rid => DEFAULT_RULES.find(d => d.id === rid)?.name || rid).join(', ') || 'нет';
+        return `Разбор ${r.transaction_id}:\n• Маршрут: ${r.sender_account} → ${r.receiver_account}\n• Сумма: ${fmtNum(r.amount)} ₸ (${r.channel}, ${r.city})\n• Возраст счёта отправителя: ${fmtAgeDays(r.sender_account_age_days)}\n• Оценка риска: ${r.score}/100${r.capped ? ' (сработало ограничение ≤ 69)' : ''}\n• Причины: ${ruleNames}.`;
+      }
+
+      // 2. Specific account ID (ACC...)
+      const accM = q.match(/acc\d{3,6}/i);
+      if (accM) {
+        const a = state.accounts[accM[0].toUpperCase()];
+        if (!a) return `Счёт ${accM[0].toUpperCase()} не найден в файле ${s.file}.`;
+        return `Сводка по счёту ${a.id}:\n• Входящих: ${a.inC} опер. на ${fmtNum(a.sumIn)} ₸ (от ${a.inS.size} отправителей)\n• Исходящих: ${a.outC} опер. на ${fmtNum(a.sumOut)} ₸ (на ${a.outR.size} получателей)\n• Возраст счёта: ${a.age != null ? fmtAgeDays(a.age) : 'н/д'}\n• Максимальный риск операций: ${a.maxScore}/100.`;
+      }
+
+      // 3. "Перевёл другому человеку и тот снял наличные"
+      if (/(снял|обнал|банкомат|atm|другому|наличн|cash)/i.test(q)) {
+        const atmChains = s.chains.filter(c => c.atm);
+        const ex = atmChains.length
+          ? atmChains.map(c => `• ${c.id}: ${c.path} (${fmtNum(c.startAmt)} → ${fmtNum(c.endAmt)} ₸ за ${c.durMin} мин, финал через ATM)`).join('\n')
+          : '• В текущем файле цепочек с финальным снятием в ATM не зафиксировано.';
+        return `Как TRACE Lite ловит схему «перевёл другому → тот снял наличные»:\n1. Если снятие видно в выписке (канал ATM), система связывает быстрый транзит и смену канала с web/mobile на atm и помечает узел меткой «Точка ATM».\n${ex}\n2. Если снятие произошло в другом банке (за пределами файла), система честно не выдумывает скрытые данные — она подсвечивает сам подозрительный вход (новый счёт, ночь, сумма, хаб) и оставляет проверку специалисту.`;
+      }
+
+      // 4. Chains & hubs
+      if (/(цепоч|цикл|хаб|связ|chain|hub)/i.test(q)) {
+        const chTxt = s.chains.length ? s.chains.map(c => `• ${c.id}: ${c.path} (${c.steps} шагов, ${c.durMin} мин)`).join('\n') : '• Цепочек не найдено.';
+        const hTxt = s.hubs.length ? s.hubs.map(h => `• ${h.id} — ${h.role} (${h.unique} контр., ${fmtNum(h.sum)} ₸)`).join('\n') : '• Хабов при текущем пороге нет.';
+        return `Связи в файле ${s.file}:\nЦепочки и циклы (${s.chainsCount}):\n${chTxt}\n\nХабы (${s.hubsCount}, порог ≥ ${state.hubMin} контрагентов):\n${hTxt}`;
+      }
+
+      // 5. Night / Cities
+      if (/(ноч|город|алмат|астан|кызылорд|шымкент|night|city)/i.test(q)) {
+        const nightOps = state.scored.filter(r => { const h = new Date(r._ms).getHours(); return h >= 0 && h <= 5 && r.score >= state.threshold; });
+        return `По времени и географии:\n• Ночных высокорисковых операций (00:00–05:59, риск ≥ ${state.threshold}): ${nightOps.length}.\n• Примеры: ${nightOps.slice(0, 3).map(x => `${x.transaction_id} (${x.city}, ${fmtNum(x.amount)} ₸)`).join(', ') || 'нет'}.\n• Вы можете отфильтровать любой город Казахстана через умный поиск во вкладках «1. Данные» и «2. Риски».`;
+      }
+
+      // 6. Integrity / SHA-256
+      if (/(sha|целост|подмен|аудит|безопасн|integrity)/i.test(q)) {
+        return `Статус защиты: ${s.integrityOk ? 'SHA-256 подтверждён, подмен нет' : 'ВНИМАНИЕ — обнаружено расхождение хэша SHA-256'}.\nВ журнале аудита зафиксировано ${state.vault.log.length} событий.`;
+      }
+
+      // 7. Default: Screen-aware "Что ты видишь?" / "С чего начать?"
+      const topTxt = s.top3.map(t => `• ${t.id}: ${t.sender} → ${t.receiver}, ${fmtNum(t.amount)} ₸ (риск ${t.score}, ${t.city}, возраст ${fmtAgeDays(t.ageDays)})`).join('\n');
+      const tabSpecific = {
+        data: `Сейчас открыт экран «1. Данные» (${s.file}): всего ${s.totalOps} операций, из них ${s.highRiskOps} с риском ≥ ${s.threshold}.`,
+        risks: `Сейчас открыт экран «2. Риски»: показаны 3 SVG-графика и список из ${s.highRiskOps} приоритетных операций (порог ${s.threshold}).`,
+        graph: `Сейчас открыт экран «3. Граф» (режим: ${state.gMode}): доступно ${s.chainsCount} цепочек и ${s.hubsCount} хабов. Можно запустить «Кинорежим» для пошагового просмотра.`,
+        links: `Сейчас открыт экран «4. Связи и цепочки»: найдено ${s.chainsCount} цепочек/циклов и ${s.hubsCount} хабов (порог ≥ ${state.hubMin} контрагентов).`,
+        crypto: `Сейчас открыт экран «5. Крипто-мост»: загружено ${state.cryptoRows.length} крипто-записей, совпадений с фиатом — ${s.cryptoMatches}.`,
+        calib: `Сейчас открыт экран «6. Калибровка правил»: порог риска = ${s.threshold}, антидискриминационный кап ≤ 69 активен.`,
+        audit: `Сейчас открыт экран «7. Защита и аудит»: SHA-256 ${s.integrityOk ? 'в норме' : 'НАРУШЕН'}, записей в журнале — ${state.vault.log.length}.`,
+        export: `Сейчас открыт экран «8. Экспорт»: готово к выгрузке results.csv (${s.totalOps} строк, из них ${s.highRiskOps} ≥ ${s.threshold}).`
+      }[s.activeTab] || '';
+
+      return `${tabSpecific}\n\nС чего лучше начать проверку (Топ-3):\n${topTxt || '• Операций выше порога нет.'}\n\nМожете спросить про любой ID (например, T000448), счёт (ACC0221), цепочки, хабы или схему обнала через ATM. Для полностью свободного диалога добавьте ключ Gemini API сверху.`;
+    }
+
+    async function askAi(question) {
+      const q = String(question || '').trim();
+      if (!q) return;
+      addMsg('user', q);
+      const apiKey = safeStore.get('trace_gemini_key', '').trim();
+      if (!apiKey) {
+        addMsg('bot', localAiAnswer(q), 'Черновик для аналитика · Локальный режим');
+        return;
+      }
+      const typing = addMsg('bot', 'Анализирую текущий экран…', 'Gemini API');
+      try {
+        const snap = getScreenSnapshot();
+        const sysPrompt = `Ты встроенный ИИ-ассистент финансового терминала TRACE Lite. Отвечай строго на языке вопроса пользователя (по умолчанию: ${LANG_NAMES[state.lang]}). Не используй обвинительные формулировки — только рекомендации аналитику. Опирайся на текущий снимок экрана JSON:\n${JSON.stringify(snap)}`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: q }] }]
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Пустой ответ');
+        typing.querySelector('.msg-body').textContent = text;
+      } catch (err) {
+        typing.querySelector('.msg-meta').textContent = 'Черновик · Локальный режим (API недоступен)';
+        typing.querySelector('.msg-body').textContent = localAiAnswer(q);
+      }
+    }
+
+    function addMsg(who, text, meta = '') {
+      const box = document.getElementById('aiMsgs');
+      const div = document.createElement('div');
+      div.className = 'msg ' + (who === 'user' ? 'msg-user' : 'msg-bot');
+      div.innerHTML = (meta ? `<div class="msg-meta">${esc(meta)}</div>` : '') + `<div class="msg-body">${esc(text)}</div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    /* =====================================================================
+       11. SMART CITY INPUT, THEME, LANGUAGE & EVENT WIRING
+       ===================================================================== */
+    function bindSmartCity(inpId, ddId, clrId, onChange) {
+      const inp = document.getElementById(inpId), dd = document.getElementById(ddId), clr = document.getElementById(clrId);
+      const showDd = () => {
+        const v = inp.value.trim().toLowerCase();
+        clr.classList.toggle('show', !!v);
+        const hits = KZ_CITIES.filter(c => !v || c.name.toLowerCase().includes(v) || c.aliases.some(a => a.includes(v)));
+        dd.innerHTML = hits.slice(0, 8).map(c => `<button type="button" class="city-opt" data-city="${esc(c.name)}"><span>${esc(c.name)}</span></button>`).join('');
+        dd.classList.toggle('open', hits.length > 0);
+      };
+      inp.addEventListener('focus', showDd);
+      inp.addEventListener('input', () => { showDd(); onChange(); });
+      clr.addEventListener('click', () => { inp.value = ''; clr.classList.remove('show'); dd.classList.remove('open'); onChange(); });
+      dd.addEventListener('click', e => {
+        const b = e.target.closest('[data-city]');
+        if (!b) return;
+        inp.value = b.getAttribute('data-city');
+        clr.classList.add('show');
+        dd.classList.remove('open');
+        onChange();
+      });
+      document.addEventListener('click', e => { if (!inp.parentElement.contains(e.target)) dd.classList.remove('open'); });
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('iconMoon').style.display = state.theme === 'dark' ? 'block' : 'none';
+      document.getElementById('iconSun').style.display = state.theme === 'light' ? 'block' : 'none';
+      safeStore.set('trace_theme', state.theme);
+    }
+
+    function applyLang() {
+      const dict = I18N[state.lang] || I18N.ru;
+      document.documentElement.lang = state.lang;
+      document.getElementById('langFlagNow').innerHTML = FLAGS[state.lang];
+      document.getElementById('langCodeNow').textContent = state.lang.toUpperCase();
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+      document.getElementById('langDd').innerHTML = Object.keys(LANG_NAMES).map(code =>
+        `<button type="button" class="lang-opt ${code === state.lang ? 'active' : ''}" data-set-lang="${code}">${FLAGS[code]} <span>${LANG_NAMES[code]}</span></button>`
+      ).join('');
+      safeStore.set('trace_lang', state.lang);
+      if (state.scored.length) renderAll();
+    }
+
+    function switchTab(tabId) {
+      state.tab = tabId;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+      updateAiContext();
+    }
+
+    function loadDataset(rows, name, hasLabel, audit) {
+      state.rawRows = rows;
+      state.sourceName = name;
+      state.hasLabel = hasLabel;
+      state.auditInfo = audit || { issues: [], dupes: 0, empty: 0, neg: 0, formulas: 0, selfTx: 0 };
+      state.statuses = {};
+      state.dataPage = 1;
+      document.getElementById('datasetSourceTag').textContent = `${name} (${rows.length})`;
+      initVault();
+      renderAll();
+    }
+
+    function wire() {
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.getAttribute('data-tab'))));
+
+      // Theme & Language
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme();
+      });
+      const langDd = document.getElementById('langDd');
+      document.getElementById('btnLang').addEventListener('click', e => { e.stopPropagation(); langDd.classList.toggle('open'); });
+      langDd.addEventListener('click', e => {
+        const b = e.target.closest('[data-set-lang]');
+        if (!b) return;
+        state.lang = b.getAttribute('data-set-lang');
+        langDd.classList.remove('open');
+        applyLang();
+      });
+      document.addEventListener('click', e => { if (!e.target.closest('.lang-wrap')) langDd.classList.remove('open'); });
+
+      // CSV Upload & Demo
+      const csvInp = document.getElementById('csvInput');
+      const handleFile = f => {
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try {
+            const p = parseCsv(rd.result);
+            loadDataset(p.rows, f.name, p.hasLabel, p.audit);
+            toast('✓ Загружен ' + f.name);
+          } catch (err) { toast('Ошибка CSV: ' + err.message); }
+        };
+        rd.readAsText(f, 'UTF-8');
+      };
+      document.getElementById('btnPickCsv').addEventListener('click', e => { e.stopPropagation(); csvInp.click(); });
+      csvInp.addEventListener('change', e => { handleFile(e.target.files?.[0]); e.target.value = ''; });
+      const dz = document.getElementById('dropzone');
+      dz.addEventListener('click', e => { if (!e.target.closest('button')) csvInp.click(); });
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+      dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); handleFile(e.dataTransfer.files?.[0]); });
+      document.getElementById('btnLoadDemo').addEventListener('click', e => {
+        e.stopPropagation();
+        loadDataset(buildDemoRows(), 'demo_1000.csv', true, { issues: [], dupes: 0, empty: 0, neg: 0, formulas: 0, selfTx: 0 });
+        toast('✓ Демо-набор загружен');
+      });
+
+      // Data filters & pagination
+      document.getElementById('searchData').addEventListener('input', () => { state.dataPage = 1; renderDataTab(state.scored.filter(r => r.score >= state.threshold)); });
+      document.getElementById('channelData').addEventListener('change', () => { state.dataPage = 1; renderDataTab(state.scored.filter(r => r.score >= state.threshold)); });
+      document.getElementById('btnPrevPage').addEventListener('click', () => { if (state.dataPage > 1) { state.dataPage--; renderDataTab(state.scored.filter(r => r.score >= state.threshold)); } });
+      document.getElementById('btnNextPage').addEventListener('click', () => { state.dataPage++; renderDataTab(state.scored.filter(r => r.score >= state.threshold)); });
+
+      // Risks filters
+      ['searchRisk','minScoreRisk','statusFilterRisk'].forEach(id =>
+        document.getElementById(id).addEventListener(id === 'searchRisk' ? 'input' : 'change', () => { state.riskLimit = 25; renderRisksTab(); })
+      );
+      document.getElementById('btnMoreRisks').addEventListener('click', () => { state.riskLimit += 25; renderRisksTab(); });
+
+      // Graph controls & Cinema Mode
+      document.querySelectorAll('[data-gmode]').forEach(b => b.addEventListener('click', () => {
+        clearInterval(state.cinemaTimer); state.cinemaTimer = null;
+        state.gMode = b.getAttribute('data-gmode');
+        document.querySelectorAll('[data-gmode]').forEach(x => x.classList.toggle('btn-primary', x === b));
+        renderGraph();
+      }));
+      document.getElementById('graphSelect').addEventListener('change', renderGraph);
+      document.getElementById('btnCinema').addEventListener('click', () => {
+        if (state.cinemaTimer) { clearInterval(state.cinemaTimer); state.cinemaTimer = null; renderGraph(); return; }
+        state.gMode = 'chain'; state.cinemaStep = 1; renderGraph();
+        state.cinemaTimer = setInterval(() => {
+          state.cinemaStep++;
+          const idx = Number((document.getElementById('graphSelect').value || 'chain:0').split(':')[1]) || 0;
+          const maxS = state.chains[idx]?.steps.length || 1;
+          if (state.cinemaStep > maxS) { clearInterval(state.cinemaTimer); state.cinemaTimer = null; }
+          renderGraph();
+        }, 900);
+      });
+      const exportSvg = () => { const s = document.getElementById('activeGraphSvg'); if (s) downloadFile('trace_graph.svg', resolveSvgVars(s), 'image/svg+xml;charset=utf-8'); };
+      document.getElementById('btnGraphSvg').addEventListener('click', exportSvg);
+      document.getElementById('btnGraphPng').addEventListener('click', () => {
+        const s = document.getElementById('activeGraphSvg'); if (!s) return;
+        const svgStr = resolveSvgVars(s), img = new Image();
+        img.onload = () => {
+          try {
+            const vb = (s.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+            const c = document.createElement('canvas');
+            c.width = (vb[2] || 700) * 2; c.height = (vb[3] || 260) * 2;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = state.theme === 'dark' ? '#0D1322' : '#FFFFFF';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            c.toBlob(b => {
+              if (!b) return exportSvg();
+              const u = URL.createObjectURL(b), a = document.createElement('a');
+              a.href = u; a.download = 'trace_graph.png'; document.body.appendChild(a); a.click();
+              setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 1500); toast('✓ trace_graph.png');
+            }, 'image/png');
+          } catch { exportSvg(); }
+        };
+        img.onerror = exportSvg;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+      });
+
+      // Hubs threshold
+      document.getElementById('hubMinInput').addEventListener('change', e => { state.hubMin = Number(e.target.value) || 5; renderAll(); });
+
+      // Crypto-bridge
+      document.getElementById('btnLoadDemoCrypto').addEventListener('click', () => {
+        state.cryptoRows = buildDemoCrypto(); matchCrypto();
+        logEvent('Загружен демо крипто CSV (25)'); renderAll(); toast('✓ Крипто: 25');
+      });
+      const cryptoInp = document.getElementById('cryptoCsvInput');
+      document.getElementById('btnPickCrypto').addEventListener('click', () => cryptoInp.click());
+      cryptoInp.addEventListener('change', e => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try {
+            const lines = String(rd.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+            const sep = lines[0].includes(';') ? ';' : ',';
+            const hdr = lines[0].split(sep).map(h => h.trim().toLowerCase());
+            const idx = k => hdr.indexOf(k);
+            state.cryptoRows = lines.slice(1).map((line, i) => {
+              const c = line.split(sep).map(x => x.trim().replace(/^"|"$/g, ''));
+              const ts = c[idx('timestamp')] || new Date().toISOString().replace('T', ' ').slice(0, 19);
+              return {
+                wallet_address: c[idx('wallet_address')] || c[0] || ('0xW' + i),
+                linked_hint_city: c[idx('linked_hint_city')] || c[idx('city')] || 'Алматы',
+                amount_kzt_equiv: Number(c[idx('amount_kzt_equiv')] || c[idx('amount')] || 0) || 0,
+                timestamp: ts, _ms: toMs(ts)
+              };
+            }).filter(x => x.amount_kzt_equiv > 0);
+            matchCrypto(); logEvent(`Загружен крипто CSV (${state.cryptoRows.length})`); renderAll(); toast('✓ Крипто: ' + state.cryptoRows.length);
+          } catch (err) { toast('Ошибка: ' + err.message); }
+        };
+        rd.readAsText(f, 'UTF-8'); e.target.value = '';
+      });
+
+      // Calibration
+      document.getElementById('thrSlider').addEventListener('input', e => { state.threshold = Number(e.target.value); renderAll(); });
+      document.getElementById('btnResetWeights').addEventListener('click', () => {
+        DEFAULT_RULES.forEach(r => { state.weights[r.id] = r.w; });
+        state.threshold = 70; logEvent('Сброс весов правил'); renderAll(); toast('✓ Веса сброшены');
+      });
+      document.getElementById('btnExplainMatrix').addEventListener('click', () => {
+        openModal('Что такое матрица ошибок?', `
+          <p><strong>TP (Верно нашли):</strong> система подсветила операцию, и она действительно была помечена как подозрительная.</p>
+          <p><strong>FP (Лишние тревоги):</strong> система подсветила обычную операцию.</p>
+          <p><strong>FN (Пропустили):</strong> подозрительная операция получила балл ниже порога.</p>
+          <p><strong>TN (Верно пропустили норму):</strong> обычная операция осталась в зелёной зоне.</p>
+          <p><strong>Precision</strong> = доля верных среди всех тревог. <strong>Recall</strong> = какую долю реальных проблем мы поймали.</p>`);
+      });
+
+      // Audit Vault
+      document.getElementById('btnVerifyVault').addEventListener('click', () => {
+        const v = verifyVault(); renderAuditTab();
+        toast(v.ok ? '✓ SHA-256 подтверждён' : '⚠ Обнаружена подмена!');
+      });
+      document.getElementById('btnSimTamper').addEventListener('click', () => {
+        state.vault.tampered = !state.vault.tampered;
+        logEvent(state.vault.tampered ? 'Тест имитации подмены данных' : 'Снятие теста подмены');
+        renderAuditTab();
+      });
+
+      // Export
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const onlyF = document.getElementById('expOnlyFlagged').checked;
+        const incSt = document.getElementById('expIncludeStatus').checked;
+        const incR = document.getElementById('expIncludeReasons').checked;
+        const rows = onlyF ? state.scored.filter(r => r.score >= state.threshold) : state.scored;
+        const hdr = ['transaction_id','risk_score','is_flagged'];
+        if (incSt) hdr.push('analyst_status');
+        if (incR) hdr.push('reasons');
+        const lines = [hdr.join(',')];
+        rows.forEach(r => {
+          const cols = [r.transaction_id, r.score, r.score >= state.threshold ? 1 : 0];
+          if (incSt) cols.push(state.statuses[r.transaction_id] || 'new');
+          if (incR) cols.push('"' + r.rules.join('; ') + '"');
+          lines.push(cols.join(','));
+        });
+        logEvent(`Экспорт results.csv (${rows.length} строк)`);
+        downloadFile('results.csv', lines.join('\n'), 'text/csv;charset=utf-8');
+      });
+      document.getElementById('btnExportAudit').addEventListener('click', () => {
+        downloadFile('audit_log.json', JSON.stringify(state.vault, null, 2), 'application/json;charset=utf-8');
+      });
+      document.getElementById('btnPrintReport').addEventListener('click', safePrint);
+
+      // AI Drawer + Mobile Keyboard visualViewport sync
+      const openAi = () => {
+        updateAiContext();
+        const dr = document.getElementById('aiDrawer');
+        document.getElementById('aiBackdrop').classList.add('open');
+        dr.classList.add('open');
+        if (window.visualViewport) {
+          dr.style.height = Math.round(window.visualViewport.height) + 'px';
+          dr.style.top = Math.round(window.visualViewport.offsetTop) + 'px';
+        }
+        if (!document.getElementById('aiMsgs').children.length) {
+          addMsg('bot', localAiAnswer('Что ты сейчас видишь на этом экране?'), 'Черновик для аналитика · Локальный режим');
+        }
+      };
+      const closeAi = () => {
+        const dr = document.getElementById('aiDrawer');
+        document.getElementById('aiBackdrop').classList.remove('open');
+        dr.classList.remove('open');
+        dr.style.height = ''; dr.style.top = '';
+      };
+      if (window.visualViewport) {
+        const syncVp = () => {
+          const dr = document.getElementById('aiDrawer');
+          if (dr && dr.classList.contains('open')) {
+            dr.style.height = Math.round(window.visualViewport.height) + 'px';
+            dr.style.top = Math.round(window.visualViewport.offsetTop) + 'px';
+          }
+        };
+        window.visualViewport.addEventListener('resize', syncVp);
+        window.visualViewport.addEventListener('scroll', syncVp);
+      }
+      document.getElementById('btnOpenAi').addEventListener('click', openAi);
+      document.getElementById('btnAskScreenData').addEventListener('click', e => { e.stopPropagation(); openAi(); });
+      document.getElementById('btnCloseAi').addEventListener('click', closeAi);
+      document.getElementById('aiBackdrop').addEventListener('click', closeAi);
+      document.getElementById('btnAiKey').addEventListener('click', () => {
+        const p = document.getElementById('aiKeyPanel');
+        p.style.display = p.style.display === 'none' ? 'block' : 'none';
+        document.getElementById('aiKeyInput').value = safeStore.get('trace_gemini_key', '');
+      });
+      document.getElementById('btnSaveKey').addEventListener('click', () => {
+        safeStore.set('trace_gemini_key', document.getElementById('aiKeyInput').value.trim());
+        document.getElementById('aiKeyPanel').style.display = 'none';
+        updateAiContext(); toast('✓ API-ключ обновлён');
+      });
+      const sendFromInput = () => {
+        const inp = document.getElementById('aiInput');
+        const q = inp.value.trim(); if (!q) return;
+        inp.value = ''; askAi(q);
+      };
+      document.getElementById('btnSendAi').addEventListener('click', sendFromInput);
+      document.getElementById('aiInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); } });
+      document.getElementById('aiChips').addEventListener('click', e => {
+        const b = e.target.closest('[data-q]');
+        if (b) askAi(b.getAttribute('data-q'));
+      });
+
+      // Delegated clicks & changes
+      document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', e => { if (e.target.id === 'modalBackdrop') closeModal(); });
+
+      document.body.addEventListener('click', e => {
+        const txBtn = e.target.closest('[data-open-tx]');
+        if (txBtn) { openTxModal(txBtn.getAttribute('data-open-tx')); return; }
+        const accBtn = e.target.closest('[data-open-acc]');
+        if (accBtn) { openAccModal(accBtn.getAttribute('data-open-acc')); return; }
+        const helpBtn = e.target.closest('[data-help]');
+        if (helpBtn) { openModal('Справка', `<p>${esc(HELP_TEXTS[helpBtn.getAttribute('data-help')] || '')}</p>`); return; }
+        const shCh = e.target.closest('[data-show-chain]');
+        if (shCh) {
+          switchTab('graph'); state.gMode = 'chain';
+          document.getElementById('graphSelect').value = 'chain:' + shCh.getAttribute('data-show-chain');
+          renderGraph(); return;
+        }
+        const shHub = e.target.closest('[data-show-hub]');
+        if (shHub) {
+          switchTab('graph'); state.gMode = 'net';
+          document.getElementById('graphSelect').value = 'acc:' + shHub.getAttribute('data-show-hub');
+          renderGraph(); return;
+        }
+        if (e.target.id === 'btnDosPrint') safePrint();
+        if (e.target.id === 'btnDosCsv' && state.selectedAcc) {
+          const rows = state.scored.filter(r => r.sender_account === state.selectedAcc || r.receiver_account === state.selectedAcc);
+          downloadFile(`${state.selectedAcc}.csv`, ['transaction_id,timestamp,amount,risk_score', ...rows.map(r => `${r.transaction_id},${r.timestamp},${r.amount},${r.score}`)].join('\n'), 'text/csv;charset=utf-8');
+        }
+      });
+
+      document.body.addEventListener('change', e => {
+        const stSel = e.target.closest('[data-set-status]');
+        if (stSel) {
+          const id = stSel.getAttribute('data-set-status');
+          state.statuses[id] = stSel.value;
+          logEvent(`Статус ${id} → ${STATUS_LABELS[stSel.value]?.label || stSel.value}`);
+          renderDataTab(state.scored.filter(r => r.score >= state.threshold));
+          renderAuditTab();
+        }
+      });
+
+      document.body.addEventListener('input', e => {
+        const rw = e.target.closest('[data-rule-w]');
+        if (rw) {
+          state.weights[rw.getAttribute('data-rule-w')] = Number(rw.value);
+          renderAll();
+        }
+      });
+    }
+
+    window.addEventListener('error', e => {
+      const db = document.getElementById('diagBanner');
+      if (db && e?.message) { db.textContent = 'Ошибка скрипта: ' + e.message; db.classList.add('show'); }
+    });
+
+    function boot() {
+      try {
+        applyTheme();
+        applyLang();
+        bindSmartCity('cityData', 'cityDdData', 'cityClearData', () => { state.dataPage = 1; renderDataTab(state.scored.filter(r => r.score >= state.threshold)); });
+        bindSmartCity('cityRisk', 'cityDdRisk', 'cityClearRisk', () => { state.riskLimit = 25; renderRisksTab(); });
+        wire();
+        loadDataset(buildDemoRows(), 'demo_1000.csv', true, { issues: [], dupes: 0, empty: 0, neg: 0, formulas: 0, selfTx: 0 });
+      } catch (err) {
+        const db = document.getElementById('diagBanner');
+        if (db) { db.textContent = 'Ошибка запуска: ' + (err?.message || err); db.classList.add('show'); }
+      }
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  })();
+  </script>
+</body>
+</html>
